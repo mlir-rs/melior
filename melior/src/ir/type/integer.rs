@@ -53,6 +53,13 @@ impl<'c> IntegerType<'c> {
 
 type_traits!(IntegerType, is_integer, "integer");
 
+class_functions!(
+    IntegerType,
+    "integer type",
+    mlirIntegerTypeGetName,
+    mlirIntegerTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,5 +124,21 @@ mod tests {
         assert!(!signless.is_unsigned());
         assert!(!signed.is_unsigned());
         assert!(unsigned.is_unsigned());
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(IntegerType::name().as_str(), Ok("builtin.integer"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            IntegerType::new(&context, 64).id(),
+            IntegerType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), IntegerType::static_type_id());
     }
 }

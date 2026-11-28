@@ -41,6 +41,13 @@ impl<'c> StringAttribute<'c> {
 
 attribute_traits!(StringAttribute, is_string, "string");
 
+class_functions!(
+    StringAttribute,
+    "string attribute",
+    mlirStringAttrGetName,
+    mlirStringAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,6 +91,25 @@ mod tests {
         let attr = StringAttribute::typed(r#type, "hello");
 
         assert_eq!(attr.value(), Ok("hello"));
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(StringAttribute::name().as_str(), Ok("builtin.string"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            StringAttribute::new(&context, "foo").type_id(),
+            StringAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            StringAttribute::static_type_id()
+        );
     }
 
     #[test]

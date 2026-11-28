@@ -69,6 +69,13 @@ impl<'c> DictionaryAttribute<'c> {
 
 attribute_traits!(DictionaryAttribute, is_dictionary, "dictionary");
 
+class_functions!(
+    DictionaryAttribute,
+    "dictionary attribute",
+    mlirDictionaryAttrGetName,
+    mlirDictionaryAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,6 +129,28 @@ mod tests {
 
         assert_eq!(attribute.element_by_name("baz"), Some(val));
         assert_eq!(attribute.element_by_name("missing"), None);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(
+            DictionaryAttribute::name().as_str(),
+            Ok("builtin.dictionary")
+        );
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DictionaryAttribute::new(&context, &[]).type_id(),
+            DictionaryAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            DictionaryAttribute::static_type_id()
+        );
     }
 
     #[test]

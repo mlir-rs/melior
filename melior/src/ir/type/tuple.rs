@@ -46,6 +46,13 @@ impl<'c> TupleType<'c> {
 
 type_traits!(TupleType, is_tuple, "tuple");
 
+class_functions!(
+    TupleType,
+    "tuple type",
+    mlirTupleTypeGetName,
+    mlirTupleTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,5 +118,21 @@ mod tests {
     #[test]
     fn type_count() {
         assert_eq!(TupleType::new(&Context::new(), &[]).type_count(), 0);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(TupleType::name().as_str(), Ok("builtin.tuple"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            TupleType::new(&context, &[]).id(),
+            TupleType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), TupleType::static_type_id());
     }
 }
