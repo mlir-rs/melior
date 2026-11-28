@@ -9,9 +9,12 @@ use crate::{
 };
 use core::{marker::PhantomData, mem::forget};
 use mlir_sys::{
-    MlirPassManager, mlirPassManagerAddOwnedPass, mlirPassManagerCreate, mlirPassManagerDestroy,
-    mlirPassManagerEnableIRPrinting, mlirPassManagerEnableVerifier,
-    mlirPassManagerGetAsOpPassManager, mlirPassManagerGetNestedUnder, mlirPassManagerRunOnOp,
+    MlirPassDisplayMode, MlirPassDisplayMode_MLIR_PASS_DISPLAY_MODE_LIST,
+    MlirPassDisplayMode_MLIR_PASS_DISPLAY_MODE_PIPELINE, MlirPassManager,
+    mlirPassManagerAddOwnedPass, mlirPassManagerCreate, mlirPassManagerDestroy,
+    mlirPassManagerEnableIRPrinting, mlirPassManagerEnableStatistics, mlirPassManagerEnableTiming,
+    mlirPassManagerEnableVerifier, mlirPassManagerGetAsOpPassManager,
+    mlirPassManagerGetNestedUnder, mlirPassManagerRunOnOp,
 };
 use std::path::PathBuf;
 
@@ -67,6 +70,16 @@ impl<'c> PassManager<'c> {
                 StringRef::new(&options.tree_printing_path.display().to_string()).to_raw(),
             )
         }
+    }
+
+    /// Enables pass timing.
+    pub fn enable_timing(&self) {
+        unsafe { mlirPassManagerEnableTiming(self.raw) }
+    }
+
+    /// Enables pass statistics.
+    pub fn enable_statistics(&self, mode: PassDisplayMode) {
+        unsafe { mlirPassManagerEnableStatistics(self.raw, mode as MlirPassDisplayMode) }
     }
 
     /// Runs passes added to a pass manager against a module.
@@ -136,6 +149,16 @@ pub struct PassIrPrintingOptions {
     pub tree_printing_path: PathBuf,
 }
 
+/// A pass display mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum PassDisplayMode {
+    /// Displays results in a list.
+    List = MlirPassDisplayMode_MLIR_PASS_DISPLAY_MODE_LIST as _,
+    /// Displays results in a nested pipeline view.
+    Pipeline = MlirPassDisplayMode_MLIR_PASS_DISPLAY_MODE_PIPELINE as _,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,6 +199,37 @@ mod tests {
 
     //     PassManager::new(&context).enable_ir_printing();
     // }
+
+    #[test]
+    fn enable_timing() {
+        let context = create_test_context();
+        let manager = PassManager::new(&context);
+
+        manager.add_pass(pass::transform::create_canonicalizer_pass());
+        manager.enable_timing();
+
+        assert_eq!(
+            manager.run(&mut Module::new(Location::unknown(&context))),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn enable_statistics() {
+        let context = create_test_context();
+
+        for mode in [PassDisplayMode::List, PassDisplayMode::Pipeline] {
+            let manager = PassManager::new(&context);
+
+            manager.add_pass(pass::transform::create_canonicalizer_pass());
+            manager.enable_statistics(mode);
+
+            assert_eq!(
+                manager.run(&mut Module::new(Location::unknown(&context))),
+                Ok(())
+            );
+        }
+    }
 
     #[test]
     fn run() {

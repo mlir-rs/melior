@@ -5,12 +5,14 @@ use crate::{
     logical_result::LogicalResult, pass, string_ref::StringRef,
 };
 use core::{
-    ffi::c_void,
+    ffi::{CStr, c_void},
     fmt::{self, Formatter},
 };
 use mlir_sys::{
-    MlirStringRef, mlirLoadIRDLDialects, mlirParsePassPipeline, mlirRegisterAllDialects,
-    mlirRegisterAllLLVMTranslations, mlirRegisterAllPasses, mlirTranslateModuleToLLVMIR,
+    MlirStringRef, mlirEnableGlobalDebug, mlirIsCurrentDebugType, mlirIsGlobalDebugEnabled,
+    mlirLoadIRDLDialects, mlirParsePassPipeline, mlirRegisterAllDialects,
+    mlirRegisterAllLLVMTranslations, mlirRegisterAllPasses, mlirSetGlobalDebugType,
+    mlirSetGlobalDebugTypes, mlirTranslateModuleToLLVMIR,
 };
 use std::sync::Once;
 
@@ -73,6 +75,59 @@ pub fn translate_module_to_llvm_ir<'c>(
         ))
     }
     .ok_or(Error::TranslateToLlvmIr)
+}
+
+/// Sets the global debug flag.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn enable_global_debug(enabled: bool) {
+    unsafe { mlirEnableGlobalDebug(enabled) }
+}
+
+/// Returns `true` if the global debug flag is set.
+pub fn is_global_debug_enabled() -> bool {
+    unsafe { mlirIsGlobalDebugEnabled() }
+}
+
+/// Sets a current debug type.
+///
+/// Debug types take effect only with LLVM built with assertions.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn set_global_debug_type(r#type: &CStr) {
+    unsafe { mlirSetGlobalDebugType(r#type.as_ptr()) }
+}
+
+/// Sets current debug types.
+///
+/// Debug types take effect only with LLVM built with assertions.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn set_global_debug_types(types: &[&CStr]) {
+    unsafe {
+        mlirSetGlobalDebugTypes(
+            types
+                .iter()
+                .map(|r#type| r#type.as_ptr())
+                .collect::<Vec<_>>()
+                .as_mut_ptr(),
+            types.len() as isize,
+        )
+    }
+}
+
+/// Returns `true` if a debug type is current.
+pub fn is_current_debug_type(r#type: &CStr) -> bool {
+    unsafe { mlirIsCurrentDebugType(r#type.as_ptr()) }
 }
 
 unsafe extern "C" fn handle_parse_error(raw_string: MlirStringRef, data: *mut c_void) {

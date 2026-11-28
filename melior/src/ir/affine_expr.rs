@@ -1,4 +1,5 @@
 use crate::{
+    Error,
     context::{Context, ContextRef},
     ir::AffineMap,
     utility::print_callback,
@@ -21,6 +22,7 @@ use mlir_sys::{
     mlirAffineExprIsSymbolicOrConstant, mlirAffineExprPrint, mlirAffineExprShiftDims,
     mlirAffineExprShiftSymbols, mlirAffineFloorDivExprGet, mlirAffineModExprGet,
     mlirAffineMulExprGet, mlirAffineSymbolExprGet, mlirAffineSymbolExprGetPosition,
+    mlirSimplifyAffineExpr,
 };
 
 /// An affine expression.
@@ -209,6 +211,35 @@ impl<'c> AffineExpr<'c> {
         }
     }
 
+    /// Simplifies an affine expression with the given numbers of dimensions and
+    /// symbols.
+    pub fn simplify(&self, dim_count: usize, symbol_count: usize) -> Result<Self, Error> {
+        let count = dim_count.saturating_add(symbol_count);
+
+        if count >= u32::MAX as usize {
+            return Err(Error::CountOutOfBounds {
+                name: "affine input",
+                count,
+            });
+        }
+
+        if let Some((name, index)) = find_position_out_of_bounds(*self, dim_count, symbol_count) {
+            return Err(Error::PositionOutOfBounds {
+                name,
+                value: self.to_string(),
+                index,
+            });
+        }
+
+        Ok(unsafe {
+            Self::from_raw(mlirSimplifyAffineExpr(
+                self.raw,
+                dim_count as u32,
+                symbol_count as u32,
+            ))
+        })
+    }
+
     // -----------------------------------------------------------------------
     // Misc
     // -----------------------------------------------------------------------
@@ -279,6 +310,27 @@ impl Display for AffineExpr<'_> {
 impl Debug for AffineExpr<'_> {
     fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
         Display::fmt(self, formatter)
+    }
+}
+
+fn find_position_out_of_bounds(
+    expression: AffineExpr,
+    dim_count: usize,
+    symbol_count: usize,
+) -> Option<(&'static str, usize)> {
+    if expression.is_dim() {
+        Some(expression.dim_position())
+            .filter(|&position| position >= dim_count)
+            .map(|position| ("affine dimension", position))
+    } else if expression.is_symbol() {
+        Some(expression.symbol_position())
+            .filter(|&position| position >= symbol_count)
+            .map(|position| ("affine symbol", position))
+    } else if expression.is_binary() {
+        find_position_out_of_bounds(expression.lhs(), dim_count, symbol_count)
+            .or_else(|| find_position_out_of_bounds(expression.rhs(), dim_count, symbol_count))
+    } else {
+        None
     }
 }
 
@@ -491,6 +543,77 @@ mod tests {
         let expr = AffineExpr::symbol(&context, 0);
         let shifted = expr.shift_symbols(1, 1, 0);
         assert_eq!(shifted, AffineExpr::symbol(&context, 1));
+    }
+
+    #[test]
+    fn simplify() {
+        let context = Context::new();
+        let dim = AffineExpr::dim(&context, 0);
+        let other_dim = AffineExpr::dim(&context, 1);
+        let expr = dim * AffineExpr::constant(&context, 2)
+            + other_dim
+            + dim * AffineExpr::constant(&context, -2);
+
+        assert_eq!(expr.simplify(2, 0), Ok(other_dim));
+    }
+
+    #[test]
+    fn simplify_with_extra_inputs() {
+        let context = Context::new();
+        let expr = AffineExpr::dim(&context, 0) + AffineExpr::symbol(&context, 0);
+
+        assert_eq!(expr.simplify(3, 4), Ok(expr));
+    }
+
+    #[test]
+    fn fail_to_simplify_with_dim_out_of_bounds() {
+        let context = Context::new();
+        let expr = AffineExpr::dim(&context, 0) + AffineExpr::dim(&context, 1);
+
+        assert_eq!(
+            expr.simplify(1, 0),
+            Err(Error::PositionOutOfBounds {
+                name: "affine dimension",
+                value: "d0 + d1".into(),
+                index: 1,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_simplify_with_symbol_out_of_bounds() {
+        let context = Context::new();
+        let expr = AffineExpr::dim(&context, 0) * AffineExpr::symbol(&context, 2);
+
+        assert_eq!(
+            expr.simplify(1, 2),
+            Err(Error::PositionOutOfBounds {
+                name: "affine symbol",
+                value: "d0 * s2".into(),
+                index: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_simplify_with_too_many_inputs() {
+        let context = Context::new();
+        let expr = AffineExpr::dim(&context, 0);
+
+        assert_eq!(
+            expr.simplify(u32::MAX as usize - 1, 1),
+            Err(Error::CountOutOfBounds {
+                name: "affine input",
+                count: u32::MAX as usize,
+            })
+        );
+        assert_eq!(
+            expr.simplify(usize::MAX, 1),
+            Err(Error::CountOutOfBounds {
+                name: "affine input",
+                count: usize::MAX,
+            })
+        );
     }
 
     #[test]

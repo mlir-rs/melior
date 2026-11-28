@@ -1,11 +1,12 @@
 use super::Value;
 use crate::{
     Error,
-    ir::{BlockRef, Type, TypeLike, ValueLike},
+    ir::{BlockRef, Location, Type, TypeLike, ValueLike},
 };
 use core::fmt::{self, Display, Formatter};
 use mlir_sys::{
-    MlirValue, mlirBlockArgumentGetArgNumber, mlirBlockArgumentGetOwner, mlirBlockArgumentSetType,
+    MlirValue, mlirBlockArgumentGetArgNumber, mlirBlockArgumentGetOwner,
+    mlirBlockArgumentSetLocation, mlirBlockArgumentSetType,
 };
 
 /// A block argument.
@@ -28,6 +29,11 @@ impl<'c> BlockArgument<'c, '_> {
     /// Sets a type.
     pub fn set_type(&self, r#type: Type<'c>) {
         unsafe { mlirBlockArgumentSetType(self.value.to_raw(), r#type.to_raw()) }
+    }
+
+    /// Sets a location.
+    pub fn set_location(&self, location: Location<'c>) {
+        unsafe { mlirBlockArgumentSetLocation(self.value.to_raw(), location.to_raw()) }
     }
 
     /// Creates a block argument from a raw object.
@@ -71,7 +77,7 @@ mod tests {
     use super::*;
     use crate::{
         context::Context,
-        ir::{Block, Location, block::BlockLike},
+        ir::{Block, block::BlockLike},
     };
 
     #[test]
@@ -103,5 +109,17 @@ mod tests {
         argument.set_type(other_type);
 
         assert_eq!(argument.r#type(), other_type);
+    }
+
+    #[test]
+    fn set_location() {
+        let context = Context::new();
+        let location = Location::new(&context, "foo", 42, 42);
+        let block = Block::new(&[Type::index(&context)], &[Location::unknown(&context)]).unwrap();
+        let argument = block.argument(0).unwrap();
+
+        argument.set_location(location);
+
+        assert_eq!(argument.location(), location);
     }
 }

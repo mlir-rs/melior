@@ -33,7 +33,7 @@ pub mod vector;
 
 pub use self::{
     external::{ExternalPass, RunExternalPass, create_external},
-    manager::{PassIrPrintingOptions, PassManager},
+    manager::{PassDisplayMode, PassIrPrintingOptions, PassManager},
     operation_manager::OperationPassManager,
 };
 use mlir_sys::MlirPass;

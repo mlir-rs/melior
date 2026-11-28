@@ -886,6 +886,87 @@ mod tests {
     }
 
     #[test]
+    fn to_string_with_elided_large_resource_string() {
+        let context = create_test_context();
+        let module = Module::parse(
+            &context,
+            indoc!(
+                r#"
+                func.func @foo() -> tensor<2xi32> {
+                  %0 = arith.constant dense_resource<foo> : tensor<2xi32>
+                  return %0 : tensor<2xi32>
+                }
+
+                {-#
+                  dialect_resources: {
+                    builtin: {
+                      foo: "0x040000000100000002000000"
+                    }
+                  }
+                #-}
+                "#
+            ),
+        )
+        .unwrap();
+        let to_string = |limit| {
+            module.as_operation().to_string_with_flags(
+                OperationPrintingFlags::new().elide_large_resource_string(limit),
+            )
+        };
+
+        assert!(!to_string(8).unwrap().contains("0x04"));
+        assert!(to_string(64).unwrap().contains("0x04"));
+    }
+
+    #[test]
+    fn to_string_with_name_location_as_prefix() {
+        let context = create_test_context();
+        context.set_allow_unregistered_dialects(true);
+
+        assert_eq!(
+            OperationBuilder::new(
+                "foo",
+                Location::name(&context, "bar", Location::unknown(&context))
+            )
+            .add_results(&[Type::index(&context)])
+            .build()
+            .unwrap()
+            .to_string_with_flags(OperationPrintingFlags::new().print_name_location_as_prefix()),
+            Ok("%bar = \"foo\"() : () -> index\n".into())
+        );
+    }
+
+    #[test]
+    fn to_string_with_assumed_verification() {
+        let context = create_test_context();
+        let module = Module::parse(&context, "func.func @foo() { return }").unwrap();
+
+        assert_eq!(
+            module
+                .as_operation()
+                .to_string_with_flags(unsafe { OperationPrintingFlags::new().assume_verified() }),
+            Ok(module.as_operation().to_string())
+        );
+    }
+
+    #[test]
+    fn to_string_with_skipped_regions() {
+        let context = create_test_context();
+        context.set_allow_unregistered_dialects(true);
+        let region = Region::new();
+        region.append_block(Block::new(&[], &[]).unwrap());
+
+        assert_eq!(
+            OperationBuilder::new("foo", Location::unknown(&context))
+                .add_regions([region])
+                .build()
+                .unwrap()
+                .to_string_with_flags(OperationPrintingFlags::new().skip_regions()),
+            Ok("\"foo\"() ({...}) : () -> ()\n".into())
+        );
+    }
+
+    #[test]
     fn remove_from_parent() {
         let context = create_test_context();
         context.set_allow_unregistered_dialects(true);

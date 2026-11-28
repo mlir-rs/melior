@@ -4,10 +4,16 @@ use crate::{
     string_ref::StringRef,
 };
 use alloc::ffi::CString;
-use core::{cell::Cell, marker::PhantomData, mem::forget};
+use core::{
+    cell::Cell,
+    hash::{Hash, Hasher},
+    marker::PhantomData,
+    mem::forget,
+};
 use mlir_sys::{
-    MlirModule, mlirModuleCreateEmpty, mlirModuleCreateParse, mlirModuleDestroy,
+    MlirModule, mlirModuleCreateEmpty, mlirModuleCreateParse, mlirModuleDestroy, mlirModuleEqual,
     mlirModuleFromOperation, mlirModuleGetBody, mlirModuleGetContext, mlirModuleGetOperation,
+    mlirModuleHashValue,
 };
 
 /// A module.
@@ -110,6 +116,20 @@ impl Drop for Module<'_> {
     }
 }
 
+impl PartialEq for Module<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        unsafe { mlirModuleEqual(self.raw, other.raw) }
+    }
+}
+
+impl Eq for Module<'_> {}
+
+impl Hash for Module<'_> {
+    fn hash<H: Hasher>(&self, hasher: &mut H) {
+        unsafe { mlirModuleHashValue(self.raw) }.hash(hasher);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,6 +141,7 @@ mod tests {
         },
         test::create_test_context,
     };
+    use std::collections::HashSet;
 
     #[test]
     fn new() {
@@ -175,6 +196,36 @@ mod tests {
             .name(),
             Identifier::new(&context, "func.func")
         );
+    }
+
+    #[test]
+    fn equal() {
+        let context = Context::new();
+        let module = Module::new(Location::unknown(&context));
+
+        assert_eq!(module, module);
+    }
+
+    #[test]
+    fn not_equal() {
+        let context = Context::new();
+
+        assert_ne!(
+            Module::new(Location::unknown(&context)),
+            Module::new(Location::unknown(&context))
+        );
+    }
+
+    #[test]
+    fn hash() {
+        let context = Context::new();
+        let module = Module::new(Location::unknown(&context));
+        let other_module = Module::new(Location::unknown(&context));
+        let modules = HashSet::from([&module, &other_module]);
+
+        assert_eq!(modules.len(), 2);
+        assert!(modules.contains(&module));
+        assert!(modules.contains(&other_module));
     }
 
     #[test]
