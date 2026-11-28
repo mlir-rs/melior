@@ -2,24 +2,32 @@
 
 #[macro_use]
 mod r#macro;
+mod complex;
 mod function;
 pub mod id;
 mod integer;
 mod mem_ref;
+mod opaque;
 mod ranked_tensor;
 mod shaped_type_like;
 mod tuple;
 mod type_like;
+mod unranked_mem_ref;
+mod unranked_tensor;
 
 pub use self::{
+    complex::ComplexType,
     function::FunctionType,
     id::TypeId,
     integer::IntegerType,
     mem_ref::MemRefType,
+    opaque::OpaqueType,
     ranked_tensor::RankedTensorType,
     shaped_type_like::{DimSize, ShapedTypeLike},
     tuple::TupleType,
     type_like::TypeLike,
+    unranked_mem_ref::UnrankedMemRefType,
+    unranked_tensor::UnrankedTensorType,
 };
 use super::Location;
 use crate::{Error, context::Context, string_ref::StringRef, utility::print_callback};
@@ -34,8 +42,8 @@ use mlir_sys::{
     mlirFloat8E3M4TypeGet, mlirFloat8E4M3B11FNUZTypeGet, mlirFloat8E4M3FNTypeGet,
     mlirFloat8E4M3FNUZTypeGet, mlirFloat8E4M3TypeGet, mlirFloat8E5M2FNUZTypeGet,
     mlirFloat8E5M2TypeGet, mlirFloat8E8M0FNUTypeGet, mlirFloatTypeGetWidth, mlirIndexTypeGet,
-    mlirNoneTypeGet, mlirShapedTypeGetRank, mlirTypeEqual, mlirTypeParseGet, mlirTypePrint,
-    mlirVectorTypeGet, mlirVectorTypeGetChecked, mlirVectorTypeGetScalable,
+    mlirNoneTypeGet, mlirShapedTypeGetRank, mlirTF32TypeGet, mlirTypeEqual, mlirTypeParseGet,
+    mlirTypePrint, mlirVectorTypeGet, mlirVectorTypeGetChecked, mlirVectorTypeGetScalable,
     mlirVectorTypeGetScalableChecked, mlirVectorTypeIsDimScalable, mlirVectorTypeIsScalable,
 };
 
@@ -136,6 +144,11 @@ impl<'c> Type<'c> {
     /// Creates a float8 E8M0FNU type.
     pub fn float8_e8m0fnu(context: &'c Context) -> Self {
         unsafe { Self::from_raw(mlirFloat8E8M0FNUTypeGet(context.to_raw())) }
+    }
+
+    /// Creates a TF32 type.
+    pub fn tf32(context: &'c Context) -> Self {
+        unsafe { Self::from_raw(mlirTF32TypeGet(context.to_raw())) }
     }
 
     /// Returns the width of a float type. Only valid if `is_float()` is true.
@@ -319,11 +332,15 @@ impl core::hash::Hash for Type<'_> {
 
 from_subtypes!(
     Type,
+    ComplexType,
     FunctionType,
     IntegerType,
     MemRefType,
+    OpaqueType,
     RankedTensorType,
-    TupleType
+    TupleType,
+    UnrankedMemRefType,
+    UnrankedTensorType
 );
 
 #[cfg(test)]
@@ -539,6 +556,13 @@ mod tests {
             Type::float8_e8m0fnu(&context),
             Type::parse(&context, "f8E8M0FNU").unwrap()
         );
+    }
+
+    #[test]
+    fn tf32() {
+        let context = create_test_context();
+
+        assert_eq!(Type::tf32(&context), Type::parse(&context, "tf32").unwrap());
     }
 
     #[test]
