@@ -62,7 +62,9 @@ impl OperationPrintingFlags {
     ///
     /// # Safety
     ///
-    /// Operations printed with the flags must pass verification.
+    /// Operations printed with the flags must pass verification. This includes
+    /// IR that pass managers print with the flags, such as IR after failed
+    /// passes, which often fails verification.
     pub unsafe fn assume_verified(self) -> Self {
         unsafe { mlirOpPrintingFlagsAssumeVerified(self.0) }
 
