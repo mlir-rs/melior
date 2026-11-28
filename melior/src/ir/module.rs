@@ -13,7 +13,6 @@ use core::{
 use mlir_sys::{
     MlirModule, mlirModuleCreateEmpty, mlirModuleCreateParse, mlirModuleDestroy, mlirModuleEqual,
     mlirModuleFromOperation, mlirModuleGetBody, mlirModuleGetContext, mlirModuleGetOperation,
-    mlirModuleHashValue,
 };
 
 /// A module.
@@ -126,7 +125,7 @@ impl Eq for Module<'_> {}
 
 impl Hash for Module<'_> {
     fn hash<H: Hasher>(&self, hasher: &mut H) {
-        unsafe { mlirModuleHashValue(self.raw) }.hash(hasher);
+        self.raw.ptr.hash(hasher);
     }
 }
 
@@ -141,7 +140,8 @@ mod tests {
         },
         test::create_test_context,
     };
-    use std::collections::HashSet;
+    use core::hash::BuildHasher;
+    use std::hash::RandomState;
 
     #[test]
     fn new() {
@@ -218,14 +218,16 @@ mod tests {
 
     #[test]
     fn hash() {
-        let context = Context::new();
-        let module = Module::new(Location::unknown(&context));
-        let other_module = Module::new(Location::unknown(&context));
-        let modules = HashSet::from([&module, &other_module]);
+        let context = create_test_context();
+        let mut module = Module::new(Location::unknown(&context));
+        let state = RandomState::new();
+        let hash = state.hash_one(&module);
 
-        assert_eq!(modules.len(), 2);
-        assert!(modules.contains(&module));
-        assert!(modules.contains(&other_module));
+        module
+            .as_operation_mut()
+            .set_attribute("sym_name", StringAttribute::new(&context, "foo").into());
+
+        assert_eq!(state.hash_one(&module), hash);
     }
 
     #[test]
