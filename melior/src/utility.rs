@@ -79,6 +79,8 @@ pub fn translate_module_to_llvm_ir<'c>(
 
 /// Sets the global debug flag.
 ///
+/// Most debug output is compiled out of LLVM built without assertions.
+///
 /// # Safety
 ///
 /// No other threads may access the global debug state at the same time,
@@ -94,7 +96,7 @@ pub fn is_global_debug_enabled() -> bool {
 
 /// Sets a current debug type.
 ///
-/// Debug types take effect only with LLVM built with assertions.
+/// This function does nothing with LLVM built without assertions.
 ///
 /// # Safety
 ///
@@ -106,7 +108,7 @@ pub unsafe fn set_global_debug_type(r#type: &CStr) {
 
 /// Sets current debug types.
 ///
-/// Debug types take effect only with LLVM built with assertions.
+/// This function does nothing with LLVM built without assertions.
 ///
 /// # Safety
 ///
@@ -126,6 +128,8 @@ pub unsafe fn set_global_debug_types(types: &[&CStr]) {
 }
 
 /// Returns `true` if a debug type is current.
+///
+/// This function always returns `false` with LLVM built without assertions.
 pub fn is_current_debug_type(r#type: &CStr) -> bool {
     unsafe { mlirIsCurrentDebugType(r#type.as_ptr()) }
 }
