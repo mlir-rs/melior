@@ -15,7 +15,7 @@ use crate::{
 };
 use mlir_sys::{
     mlirContextGetOrLoadDialect, mlirDialectIsAExtensibleDialect, mlirFuncSetArgAttr,
-    mlirFuncSetResultAttr, mlirOperationGetContext, mlirOperationGetTypeID,
+    mlirFuncSetResultAttr, mlirOperationGetContext,
 };
 
 /// Create a `func.call` operation.
@@ -179,12 +179,12 @@ fn check_attribute_index<'c: 'a, 'a>(
 
 fn is_function(operation: OperationRef) -> bool {
     operation.name().as_string_ref().as_str() == Ok("func.func")
-        && unsafe {
-            !mlirOperationGetTypeID(operation.to_raw()).ptr.is_null()
-                && !mlirDialectIsAExtensibleDialect(mlirContextGetOrLoadDialect(
-                    mlirOperationGetContext(operation.to_raw()),
-                    StringRef::new("func").to_raw(),
-                ))
+        && operation.type_id().is_some()
+        && !unsafe {
+            mlirDialectIsAExtensibleDialect(mlirContextGetOrLoadDialect(
+                mlirOperationGetContext(operation.to_raw()),
+                StringRef::new("func").to_raw(),
+            ))
         }
 }
 
@@ -192,12 +192,12 @@ fn is_function(operation: OperationRef) -> bool {
 mod tests {
     use super::*;
     use crate::{
-        dialect::DialectRegistry,
+        dialect::{DialectHandle, DialectRegistry},
         ir::{Block, Module, RegionLike, Type, block::BlockLike, operation::OperationLike},
         test::create_test_context,
         utility::load_irdl_dialects,
     };
-    use mlir_sys::{mlirDialectHandleInsertDialect, mlirGetDialectHandle__irdl__};
+    use mlir_sys::mlirGetDialectHandle__irdl__;
     use pretty_assertions::assert_eq;
 
     fn create_function<'c>(
@@ -521,9 +521,8 @@ mod tests {
     #[test]
     fn fail_to_set_argument_attribute_of_irdl_function() {
         let registry = DialectRegistry::new();
-        unsafe {
-            mlirDialectHandleInsertDialect(mlirGetDialectHandle__irdl__(), registry.to_raw())
-        };
+        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
+            .insert_dialect(&registry);
         let context = Context::new();
         context.append_dialect_registry(&registry);
 
@@ -639,6 +638,26 @@ mod tests {
                 value: "[]".into(),
                 index: 0,
             })
+        );
+    }
+
+    #[test]
+    fn fail_to_set_result_attribute_with_non_dictionary_result_attribute() {
+        let context = create_test_context();
+        let mut function = create_function(
+            &context,
+            &[
+                (
+                    "function_type",
+                    create_function_type_attribute(&context, &[], &[Type::index(&context)]),
+                ),
+                ("res_attrs", Attribute::parse(&context, "[42]").unwrap()),
+            ],
+        );
+
+        assert_eq!(
+            set_result_attribute(&mut function, 0, "foo", Attribute::unit(&context)),
+            Err(Error::AttributeExpected("dictionary", "42 : i64".into()))
         );
     }
 }
