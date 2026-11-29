@@ -106,6 +106,22 @@ mod tests {
     }
 
     #[test]
+    fn checked_with_zero_memory_space() {
+        let context = Context::new();
+
+        assert_eq!(
+            UnrankedMemRefType::checked(
+                Location::unknown(&context),
+                Type::float32(&context),
+                Some(IntegerAttribute::new(IntegerType::new(&context, 64).into(), 0).into()),
+            )
+            .unwrap()
+            .memory_space(),
+            None
+        );
+    }
+
+    #[test]
     fn fail_to_create_checked_with_invalid_element() {
         let context = Context::new();
 

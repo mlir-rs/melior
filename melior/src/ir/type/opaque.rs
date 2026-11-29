@@ -105,6 +105,17 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_create_with_backslash_in_namespace() {
+        let context = Context::new();
+        context.set_allow_unregistered_dialects(true);
+
+        assert_eq!(
+            OpaqueType::new(&context, r"foo\bar", "baz").unwrap_err(),
+            Error::DialectNamespaceExpected(r"foo\bar".into())
+        );
+    }
+
+    #[test]
     fn fail_to_create_without_unregistered_dialects() {
         let context = Context::new();
 
