@@ -96,23 +96,12 @@ mod tests {
         let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
-        for namespace in ["", "1foo", "$foo", "foo.bar", "foo-bar", "föo"] {
+        for namespace in ["", "1foo", "$foo", "foo.bar", "foo-bar", "föo", r"foo\bar"] {
             assert_eq!(
                 OpaqueType::new(&context, namespace, "bar").unwrap_err(),
                 Error::DialectNamespaceExpected(namespace.into())
             );
         }
-    }
-
-    #[test]
-    fn fail_to_create_with_backslash_in_namespace() {
-        let context = Context::new();
-        context.set_allow_unregistered_dialects(true);
-
-        assert_eq!(
-            OpaqueType::new(&context, r"foo\bar", "baz").unwrap_err(),
-            Error::DialectNamespaceExpected(r"foo\bar".into())
-        );
     }
 
     #[test]
