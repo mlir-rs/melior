@@ -15,14 +15,14 @@ impl<'c> OpaqueType<'c> {
     /// Creates an opaque type.
     ///
     /// Its context must allow unregistered dialects.
-    pub fn new(context: &'c Context, namespace: &str, data: &str) -> Result<Self, Error> {
-        if !(namespace
+    pub fn new(context: &'c Context, dialect_namespace: &str, data: &str) -> Result<Self, Error> {
+        if !(dialect_namespace
             .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_')
-            && namespace.chars().all(|character| {
+            && dialect_namespace.chars().all(|character| {
                 character.is_ascii_alphanumeric() || matches!(character, '_' | '$')
             }))
         {
-            return Err(Error::DialectNamespaceExpected(namespace.into()));
+            return Err(Error::DialectNamespaceExpected(dialect_namespace.into()));
         }
 
         if !context.allow_unregistered_dialects() {
@@ -32,7 +32,7 @@ impl<'c> OpaqueType<'c> {
         Ok(unsafe {
             Self::from_raw(mlirOpaqueTypeGet(
                 context.to_raw(),
-                StringRef::new(namespace).to_raw(),
+                StringRef::new(dialect_namespace).to_raw(),
                 StringRef::new(data).to_raw(),
             ))
         })
