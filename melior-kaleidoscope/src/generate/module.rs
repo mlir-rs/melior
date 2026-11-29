@@ -11,7 +11,7 @@ use melior::{
         Block, BlockLike, Location, Module, Region, RegionLike, Type, ValueLike,
         attribute::{StringAttribute, TypeAttribute},
         operation::OperationLike,
-        r#type::{FunctionType, RankedTensorType, TupleType, UnrankedTensorType},
+        r#type::{FunctionType, RankedTensorType, TupleType},
     },
 };
 use std::collections::HashMap;
@@ -203,7 +203,7 @@ impl<'c, 'a> ModuleGenerator<'c, 'a> {
     }
 
     pub fn unranked_tensor_type(&self) -> Type<'c> {
-        UnrankedTensorType::new(Type::float64(self.context)).into()
+        Type::parse(self.context, "tensor<*xf64>").expect("valid unranked tensor type")
     }
 
     pub fn location(&self, location: crate::Location) -> Location<'c> {
