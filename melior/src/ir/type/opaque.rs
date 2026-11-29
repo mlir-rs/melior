@@ -14,7 +14,8 @@ pub struct OpaqueType<'c> {
 impl<'c> OpaqueType<'c> {
     /// Creates an opaque type.
     ///
-    /// Its context must allow unregistered dialects.
+    /// Its context must allow unregistered dialects. Its data is printed as it
+    /// is and must be a well-formed body of a dialect type.
     pub fn new(context: &'c Context, dialect_namespace: &str, data: &str) -> Result<Self, Error> {
         if !(dialect_namespace
             .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_')
