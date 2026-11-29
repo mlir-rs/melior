@@ -42,11 +42,11 @@ type_traits!(UnrankedTensorType, is_unranked_tensor, "unranked tensor");
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ir::r#type::RankedTensorType, test::create_test_context};
+    use crate::{Context, ir::r#type::RankedTensorType};
 
     #[test]
     fn new() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             Type::from(UnrankedTensorType::new(Type::float32(&context))),
@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn checked() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             UnrankedTensorType::checked(Location::unknown(&context), Type::float32(&context))
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn fail_to_create_checked_with_invalid_element() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             UnrankedTensorType::checked(Location::unknown(&context), Type::none(&context))
@@ -78,7 +78,7 @@ mod tests {
 
     #[test]
     fn element() {
-        let context = create_test_context();
+        let context = Context::new();
         let r#type = Type::float32(&context);
 
         assert_eq!(UnrankedTensorType::new(r#type).element(), r#type);
@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert!(
             UnrankedTensorType::try_from(Type::parse(&context, "tensor<*xf32>").unwrap()).is_ok()
@@ -95,7 +95,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert!(
             UnrankedTensorType::try_from(Type::from(RankedTensorType::new(

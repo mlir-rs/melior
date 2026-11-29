@@ -60,16 +60,16 @@ type_traits!(UnrankedMemRefType, is_unranked_mem_ref, "unranked mem ref");
 mod tests {
     use super::*;
     use crate::{
+        Context,
         ir::{
             attribute::IntegerAttribute,
             r#type::{IntegerType, MemRefType},
         },
-        test::create_test_context,
     };
 
     #[test]
     fn new() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             Type::from(UnrankedMemRefType::new(Type::float32(&context), None)),
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn new_with_memory_space() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             Type::from(UnrankedMemRefType::new(
@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn checked() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             UnrankedMemRefType::checked(
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn fail_to_create_checked_with_invalid_element() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             UnrankedMemRefType::checked(Location::unknown(&context), Type::none(&context), None)
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn fail_to_create_checked_with_invalid_memory_space() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             UnrankedMemRefType::checked(
@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn element() {
-        let context = create_test_context();
+        let context = Context::new();
         let r#type = Type::float32(&context);
 
         assert_eq!(UnrankedMemRefType::new(r#type, None).element(), r#type);
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn memory_space() {
-        let context = create_test_context();
+        let context = Context::new();
         let memory_space = IntegerAttribute::new(IntegerType::new(&context, 64).into(), 1).into();
 
         assert_eq!(
@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn default_memory_space() {
-        let context = create_test_context();
+        let context = Context::new();
         let r#type = Type::float32(&context);
 
         assert_eq!(UnrankedMemRefType::new(r#type, None).memory_space(), None);
@@ -168,7 +168,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert!(
             UnrankedMemRefType::try_from(Type::parse(&context, "memref<*xf32>").unwrap()).is_ok()
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert!(
             UnrankedMemRefType::try_from(Type::from(MemRefType::new(

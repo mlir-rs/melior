@@ -54,11 +54,10 @@ type_traits!(OpaqueType, is_opaque, "opaque");
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test::create_test_context;
 
     #[test]
     fn new() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -69,7 +68,7 @@ mod tests {
 
     #[test]
     fn new_with_non_identifier_data() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -80,7 +79,7 @@ mod tests {
 
     #[test]
     fn new_with_special_characters_in_namespace() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -93,7 +92,7 @@ mod tests {
 
     #[test]
     fn fail_to_create_with_invalid_namespace() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         for namespace in ["", "1foo", "$foo", "foo.bar", "foo-bar", "föo"] {
@@ -106,7 +105,7 @@ mod tests {
 
     #[test]
     fn fail_to_create_without_unregistered_dialects() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             OpaqueType::new(&context, "foo", "bar").unwrap_err(),
@@ -116,7 +115,7 @@ mod tests {
 
     #[test]
     fn dialect_namespace() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -129,7 +128,7 @@ mod tests {
 
     #[test]
     fn data() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -140,7 +139,7 @@ mod tests {
 
     #[test]
     fn empty_data() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(OpaqueType::new(&context, "foo", "").unwrap().data(), Ok(""));
@@ -148,7 +147,7 @@ mod tests {
 
     #[test]
     fn fail_to_get_non_utf8_data() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
         let r#type = unsafe {
             OpaqueType::from_raw(mlirOpaqueTypeGet(
@@ -163,7 +162,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = create_test_context();
+        let context = Context::new();
         context.set_allow_unregistered_dialects(true);
 
         assert!(OpaqueType::try_from(Type::parse(&context, "!foo.bar").unwrap()).is_ok());
@@ -171,7 +170,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert!(OpaqueType::try_from(Type::float32(&context)).is_err());
     }
