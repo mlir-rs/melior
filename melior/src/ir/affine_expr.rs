@@ -213,6 +213,8 @@ impl<'c> AffineExpr<'c> {
 
     /// Simplifies an affine expression with the given numbers of dimensions and
     /// symbols.
+    // TODO Reject expressions whose flattened coefficients overflow.
+    // TODO Reject expressions whose local variables overflow the column count.
     pub fn simplify(&self, dim_count: usize, symbol_count: usize) -> Result<Self, Error> {
         let count = dim_count.saturating_add(symbol_count);
 
@@ -575,6 +577,24 @@ mod tests {
             Err(Error::PositionOutOfBounds {
                 name: "affine dimension",
                 value: "d0 + d1".into(),
+                index: 1,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_simplify_with_dim_out_of_bounds_in_left_operand() {
+        let context = Context::new();
+        let expr = AffineExpr::modulo(
+            AffineExpr::dim(&context, 1),
+            AffineExpr::symbol(&context, 0),
+        );
+
+        assert_eq!(
+            expr.simplify(1, 1),
+            Err(Error::PositionOutOfBounds {
+                name: "affine dimension",
+                value: "d1 mod s0".into(),
                 index: 1,
             })
         );
