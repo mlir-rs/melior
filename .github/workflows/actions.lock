@@ -15,7 +15,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'homebrew/actions@2026.09.21.1'
         - 'lycheeverse/lychee-action@v2.9.0'
-        - 'streetsidesoftware/cspell-action@v9.2.0'
+        - 'streetsidesoftware/cspell-action@v9.3.0'
         - 'swatinem/rust-cache@v2.9.2'
     '.github/workflows/release.yaml':
         - 'actions/checkout@v7.0.1'
@@ -69,9 +69,9 @@ dependencies:
         commit: 'sha1-3268eb413133e2960fa4ae0e963ca76380c54cd9'
         owner_id: 5430905
         repo_id: 1008931044
-    'streetsidesoftware/cspell-action@v9.2.0':
-        ref: 'v9.2.0'
-        commit: 'sha1-ce1816e4ce36532956ac6e983737392774b6e169'
+    'streetsidesoftware/cspell-action@v9.3.0':
+        ref: 'v9.3.0'
+        commit: 'sha1-6775881c37fa4d293f36b318316d59d03c839b39'
         owner_id: 50543896
         repo_id: 243818802
     'swatinem/rust-cache@v2.9.2':
