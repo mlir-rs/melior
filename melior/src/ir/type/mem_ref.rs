@@ -134,6 +134,13 @@ impl<'c> ShapedTypeLike<'c> for MemRefType<'c> {}
 
 type_traits!(MemRefType, is_mem_ref, "mem ref");
 
+class_functions!(
+    MemRefType,
+    "mem-ref type",
+    mlirMemRefTypeGetName,
+    mlirMemRefTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,5 +257,21 @@ mod tests {
         // Row-major strides for 4x8: strides[0]=8, strides[1]=1
         assert_eq!(strides[0], 8);
         assert_eq!(strides[1], 1);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(MemRefType::name().as_str(), Ok("builtin.memref"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            MemRefType::new(Type::float64(&context), &[42], None, None).id(),
+            MemRefType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), MemRefType::static_type_id());
     }
 }

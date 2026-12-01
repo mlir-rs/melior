@@ -66,6 +66,13 @@ impl<'c> SymbolRefAttribute<'c> {
 
 attribute_traits!(SymbolRefAttribute, is_symbol_ref, "symbol ref");
 
+class_functions!(
+    SymbolRefAttribute,
+    "symbol ref attribute",
+    mlirSymbolRefAttrGetName,
+    mlirSymbolRefAttrGetTypeID
+);
+
 from_subtypes!(SymbolRefAttribute, FlatSymbolRefAttribute);
 
 #[cfg(test)]
@@ -207,6 +214,33 @@ mod tests {
                 &context, "foo"
             ))),
             SymbolRefAttribute::new(&context, "foo", &[]).into()
+        );
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(
+            SymbolRefAttribute::name().as_str(),
+            Ok("builtin.symbol_ref")
+        );
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SymbolRefAttribute::new(
+                &context,
+                "foo",
+                &[FlatSymbolRefAttribute::new(&context, "bar")],
+            )
+            .type_id(),
+            SymbolRefAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            SymbolRefAttribute::static_type_id()
         );
     }
 

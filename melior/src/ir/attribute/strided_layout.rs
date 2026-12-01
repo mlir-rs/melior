@@ -50,6 +50,13 @@ impl<'c> StridedLayoutAttribute<'c> {
 
 attribute_traits!(StridedLayoutAttribute, is_strided_layout, "strided layout");
 
+class_functions!(
+    StridedLayoutAttribute,
+    "strided layout attribute",
+    mlirStridedLayoutAttrGetName,
+    mlirStridedLayoutAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,6 +96,28 @@ mod tests {
             attribute.stride(3),
             Err(Error::PositionOutOfBounds { .. })
         ));
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(
+            StridedLayoutAttribute::name().as_str(),
+            Ok("builtin.strided_layout")
+        );
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            StridedLayoutAttribute::new(&context, 0, &[1, 2, 3]).type_id(),
+            StridedLayoutAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            StridedLayoutAttribute::static_type_id()
+        );
     }
 
     #[test]
