@@ -27,13 +27,6 @@ pub enum Error {
         /// An actual number of items.
         actual: usize,
     },
-    /// A number of items out of bounds.
-    CountOutOfBounds {
-        /// A name of items.
-        name: &'static str,
-        /// A number of items.
-        count: usize,
-    },
     /// A dialect namespace expected.
     DialectNamespaceExpected(String),
     /// An element of a type expected.
@@ -135,9 +128,6 @@ impl Display for Error {
                     formatter,
                     "{name} count mismatch: {expected} expected, {actual} given"
                 )
-            }
-            Self::CountOutOfBounds { name, count } => {
-                write!(formatter, "{name} count {count} out of bounds")
             }
             Self::DialectNamespaceExpected(namespace) => {
                 write!(formatter, "dialect namespace expected: {namespace}")
