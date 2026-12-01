@@ -94,14 +94,15 @@ impl<'c> FuncOperation<'c> {
 
 #[cfg(test)]
 mod tests {
-    use super::{super::func, *};
+    use super::*;
     use crate::{
         Context,
-        dialect::{DialectHandle, DialectRegistry},
+        dialect::{DialectHandle, DialectRegistry, ods::func},
         ir::{
             Identifier, Location, Module, Region, Type,
             attribute::{IntegerAttribute, StringAttribute, TypeAttribute},
             operation::OperationBuilder,
+            r#type::IntegerType,
         },
         test::create_test_context,
         utility::{load_irdl_dialects, register_all_dialects},
@@ -128,7 +129,7 @@ mod tests {
     }
 
     fn create_alignment(context: &Context) -> Attribute<'_> {
-        IntegerAttribute::new(Type::parse(context, "i64").unwrap(), 8).into()
+        IntegerAttribute::new(IntegerType::new(context, 64).into(), 8).into()
     }
 
     #[test]
@@ -196,6 +197,23 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_set_argument_attribute_without_function_type() {
+        let context = create_test_context();
+        let mut function = FuncOperation::try_from(
+            OperationBuilder::new("func.func", Location::unknown(&context))
+                .add_regions([Region::new()])
+                .build()
+                .unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Err(Error::AttributeNotFound("function_type".into()))
+        );
+    }
+
+    #[test]
     fn fail_to_set_argument_attribute_with_non_function_type() {
         let context = create_test_context();
         let mut function = create_function(&context, &[Type::index(&context)], &[]);
@@ -216,7 +234,7 @@ mod tests {
 
         function.set_arg_attrs(ArrayAttribute::new(
             &context,
-            &[Attribute::parse(&context, "{}").unwrap()],
+            &[DictionaryAttribute::new(&context, &[]).into()],
         ));
 
         assert_eq!(
@@ -225,6 +243,23 @@ mod tests {
                 name: "array element",
                 value: "[{}]".into(),
                 index: 1,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_set_result_attribute_with_short_result_attributes() {
+        let context = create_test_context();
+        let mut function = create_function(&context, &[], &[Type::index(&context)]);
+
+        function.set_res_attrs(ArrayAttribute::new(&context, &[]));
+
+        assert_eq!(
+            function.set_result_attribute(0, "foo", Attribute::unit(&context)),
+            Err(Error::PositionOutOfBounds {
+                name: "array element",
+                value: "[]".into(),
+                index: 0,
             })
         );
     }
