@@ -156,9 +156,7 @@ fn check_attribute_index<'c: 'a, 'a>(
 
     if !is_function(operation) {
         return Err(Error::OperationExpected("func.func", function.to_string()));
-    }
-
-    if index
+    } else if index
         >= count(&FunctionType::try_from(
             TypeAttribute::try_from(operation.attribute("function_type")?)?.value(),
         )?)

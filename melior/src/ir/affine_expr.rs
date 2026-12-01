@@ -219,27 +219,27 @@ impl<'c> AffineExpr<'c> {
         let count = dim_count.saturating_add(symbol_count);
 
         if count >= u32::MAX as usize {
-            return Err(Error::CountOutOfBounds {
+            Err(Error::CountOutOfBounds {
                 name: "affine input",
                 count,
-            });
-        }
-
-        if let Some((name, index)) = find_position_out_of_bounds(*self, dim_count, symbol_count) {
-            return Err(Error::PositionOutOfBounds {
+            })
+        } else if let Some((name, index)) =
+            find_position_out_of_bounds(*self, dim_count, symbol_count)
+        {
+            Err(Error::PositionOutOfBounds {
                 name,
                 value: self.to_string(),
                 index,
-            });
+            })
+        } else {
+            Ok(unsafe {
+                Self::from_raw(mlirSimplifyAffineExpr(
+                    self.raw,
+                    dim_count as u32,
+                    symbol_count as u32,
+                ))
+            })
         }
-
-        Ok(unsafe {
-            Self::from_raw(mlirSimplifyAffineExpr(
-                self.raw,
-                dim_count as u32,
-                symbol_count as u32,
-            ))
-        })
     }
 
     // -----------------------------------------------------------------------
