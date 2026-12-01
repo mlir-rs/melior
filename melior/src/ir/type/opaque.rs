@@ -52,6 +52,13 @@ impl<'c> OpaqueType<'c> {
 
 type_traits!(OpaqueType, is_opaque, "opaque");
 
+class_functions!(
+    OpaqueType,
+    "opaque type",
+    mlirOpaqueTypeGetName,
+    mlirOpaqueTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,6 +166,23 @@ mod tests {
         };
 
         assert!(r#type.data().is_err());
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(OpaqueType::name().as_str(), Ok("builtin.opaque"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+        context.set_allow_unregistered_dialects(true);
+
+        assert_eq!(
+            OpaqueType::new(&context, "foo", "bar").unwrap().id(),
+            OpaqueType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), OpaqueType::static_type_id());
     }
 
     #[test]

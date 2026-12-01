@@ -28,6 +28,13 @@ impl<'c> ComplexType<'c> {
 
 type_traits!(ComplexType, is_complex, "complex");
 
+class_functions!(
+    ComplexType,
+    "complex type",
+    mlirComplexTypeGetName,
+    mlirComplexTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +90,22 @@ mod tests {
         let r#type = Type::float64(&context);
 
         assert_eq!(ComplexType::new(r#type).unwrap().element(), r#type);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(ComplexType::name().as_str(), Ok("builtin.complex"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            ComplexType::new(Type::float32(&context)).unwrap().id(),
+            ComplexType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), ComplexType::static_type_id());
     }
 
     #[test]

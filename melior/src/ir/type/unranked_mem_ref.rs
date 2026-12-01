@@ -56,6 +56,13 @@ impl<'c> UnrankedMemRefType<'c> {
 
 type_traits!(UnrankedMemRefType, is_unranked_mem_ref, "unranked mem ref");
 
+class_functions!(
+    UnrankedMemRefType,
+    "unranked mem-ref type",
+    mlirUnrankedMemRefTypeGetName,
+    mlirUnrankedMemRefTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +186,28 @@ mod tests {
             )
             .memory_space(),
             None
+        );
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(
+            UnrankedMemRefType::name().as_str(),
+            Ok("builtin.unranked_memref")
+        );
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            UnrankedMemRefType::new(Type::float32(&context), None).id(),
+            UnrankedMemRefType::static_type_id()
+        );
+        assert_ne!(
+            Type::index(&context).id(),
+            UnrankedMemRefType::static_type_id()
         );
     }
 

@@ -39,6 +39,13 @@ impl<'c> UnrankedTensorType<'c> {
 
 type_traits!(UnrankedTensorType, is_unranked_tensor, "unranked tensor");
 
+class_functions!(
+    UnrankedTensorType,
+    "unranked tensor type",
+    mlirUnrankedTensorTypeGetName,
+    mlirUnrankedTensorTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +89,28 @@ mod tests {
         let r#type = Type::float32(&context);
 
         assert_eq!(UnrankedTensorType::new(r#type).element(), r#type);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(
+            UnrankedTensorType::name().as_str(),
+            Ok("builtin.unranked_tensor")
+        );
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            UnrankedTensorType::new(Type::float32(&context)).id(),
+            UnrankedTensorType::static_type_id()
+        );
+        assert_ne!(
+            Type::index(&context).id(),
+            UnrankedTensorType::static_type_id()
+        );
     }
 
     #[test]
