@@ -100,6 +100,27 @@ mod tests {
     }
 
     #[test]
+    fn is_extensible() {
+        let registry = DialectRegistry::new();
+        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
+            .insert_dialect(&registry);
+        let context = Context::new();
+        context.append_dialect_registry(&registry);
+
+        assert!(load_irdl_dialects(
+            &Module::parse(&context, "irdl.dialect @foo { irdl.operation @bar {} }").unwrap()
+        ));
+        assert!(context.get_or_load_dialect("foo").is_extensible());
+    }
+
+    #[test]
+    fn is_not_extensible() {
+        let context = Context::new();
+
+        assert!(!DialectHandle::func().load_dialect(&context).is_extensible());
+    }
+
+    #[test]
     fn equal() {
         let context = Context::new();
 
@@ -117,26 +138,5 @@ mod tests {
             DialectHandle::func().load_dialect(&context),
             DialectHandle::llvm().load_dialect(&context)
         );
-    }
-
-    #[test]
-    fn extensible() {
-        let registry = DialectRegistry::new();
-        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
-            .insert_dialect(&registry);
-        let context = Context::new();
-        context.append_dialect_registry(&registry);
-
-        assert!(load_irdl_dialects(
-            &Module::parse(&context, "irdl.dialect @foo { irdl.operation @bar {} }").unwrap()
-        ));
-        assert!(context.get_or_load_dialect("foo").is_extensible());
-    }
-
-    #[test]
-    fn not_extensible() {
-        let context = Context::new();
-
-        assert!(!DialectHandle::func().load_dialect(&context).is_extensible());
     }
 }

@@ -71,9 +71,10 @@ impl<'c> FuncOperation<'c> {
         attributes: Option<ArrayAttribute<'c>>,
     ) -> Result<(), Error> {
         let operation = self.as_operation();
+        let context = operation.context();
 
         if operation.type_id().is_none()
-            || unsafe { operation.context().to_ref() }
+            || unsafe { context.to_ref() }
                 .get_or_load_dialect("func")
                 .is_extensible()
         {
