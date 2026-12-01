@@ -1,6 +1,8 @@
 //! Experimental dialect operations and their builders generated automatically
 //! from TableGen files.
 
+mod func_operation;
+
 #[doc(hidden)]
 pub mod __private {
     pub struct Set;
