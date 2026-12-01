@@ -1,6 +1,6 @@
-use super::func::FuncOperation;
 use crate::{
     Error, StringRef,
+    dialect::ods::func::FuncOperation,
     ir::{
         Attribute, AttributeLike,
         attribute::{ArrayAttribute, DictionaryAttribute},

@@ -1,7 +1,7 @@
 //! Experimental dialect operations and their builders generated automatically
 //! from TableGen files.
 
-mod func_operation;
+mod operation;
 
 #[doc(hidden)]
 pub mod __private {
