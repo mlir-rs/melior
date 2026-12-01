@@ -24,9 +24,7 @@ impl<'c> OpaqueType<'c> {
             }))
         {
             return Err(Error::DialectNamespaceExpected(dialect_namespace.into()));
-        }
-
-        if !context.allow_unregistered_dialects() {
+        } else if !context.allow_unregistered_dialects() {
             return Err(Error::UnregisteredDialectsNotAllowed);
         }
 
