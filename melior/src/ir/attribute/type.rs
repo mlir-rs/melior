@@ -25,6 +25,13 @@ impl<'c> TypeAttribute<'c> {
 
 attribute_traits!(TypeAttribute, is_type, "type");
 
+class_functions!(
+    TypeAttribute,
+    "type attribute",
+    mlirTypeAttrGetName,
+    mlirTypeAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -36,6 +43,25 @@ mod tests {
         let r#type = Type::index(&context);
 
         assert_eq!(TypeAttribute::new(r#type).value(), r#type);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(TypeAttribute::name().as_str(), Ok("builtin.type"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            TypeAttribute::new(Type::index(&context)).type_id(),
+            TypeAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            TypeAttribute::static_type_id()
+        );
     }
 
     #[test]

@@ -63,6 +63,13 @@ impl<'c> ShapedTypeLike<'c> for RankedTensorType<'c> {}
 
 type_traits!(RankedTensorType, is_ranked_tensor, "tensor");
 
+class_functions!(
+    RankedTensorType,
+    "ranked tensor type",
+    mlirRankedTensorTypeGetName,
+    mlirRankedTensorTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,6 +92,25 @@ mod tests {
         assert_eq!(
             RankedTensorType::new(&[42, 42], Type::index(&context), None).encoding(),
             None,
+        );
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(RankedTensorType::name().as_str(), Ok("builtin.tensor"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            RankedTensorType::new(&[42], Type::float64(&context), None).id(),
+            RankedTensorType::static_type_id()
+        );
+        assert_ne!(
+            Type::index(&context).id(),
+            RankedTensorType::static_type_id()
         );
     }
 }
