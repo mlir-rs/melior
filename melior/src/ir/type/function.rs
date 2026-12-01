@@ -76,6 +76,13 @@ impl<'c> FunctionType<'c> {
 
 type_traits!(FunctionType, is_function, "function");
 
+class_functions!(
+    FunctionType,
+    "function type",
+    mlirFunctionTypeGetName,
+    mlirFunctionTypeGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,5 +184,21 @@ mod tests {
             FunctionType::new(&context, &[], &[integer]).result_count(),
             1
         );
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(FunctionType::name().as_str(), Ok("builtin.function"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = Context::new();
+
+        assert_eq!(
+            FunctionType::new(&context, &[], &[]).id(),
+            FunctionType::static_type_id()
+        );
+        assert_ne!(Type::index(&context).id(), FunctionType::static_type_id());
     }
 }

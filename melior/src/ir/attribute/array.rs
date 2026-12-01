@@ -53,6 +53,13 @@ impl<'c> ArrayAttribute<'c> {
 
 attribute_traits!(ArrayAttribute, is_array, "array");
 
+class_functions!(
+    ArrayAttribute,
+    "array attribute",
+    mlirArrayAttrGetName,
+    mlirArrayAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use crate::{
@@ -96,6 +103,25 @@ mod tests {
         );
 
         assert_eq!(attribute.len(), 1);
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(ArrayAttribute::name().as_str(), Ok("builtin.array"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            ArrayAttribute::new(&context, &[]).type_id(),
+            ArrayAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            ArrayAttribute::static_type_id()
+        );
     }
 
     #[test]

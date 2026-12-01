@@ -34,6 +34,8 @@ pub enum Error {
         /// A number of items.
         count: usize,
     },
+    /// A dialect namespace expected.
+    DialectNamespaceExpected(String),
     /// An element of a type expected.
     ElementExpected {
         /// A type name.
@@ -93,6 +95,8 @@ pub enum Error {
     TypeExpected(&'static str, String),
     /// An unknown diagnostic severity.
     UnknownDiagnosticSeverity(u32),
+    /// Unregistered dialects not allowed.
+    UnregisteredDialectsNotAllowed,
     /// A UTF-8 error.
     Utf8(Utf8Error),
     /// Mismatched numbers of values.
@@ -134,6 +138,9 @@ impl Display for Error {
             }
             Self::CountOutOfBounds { name, count } => {
                 write!(formatter, "{name} count {count} out of bounds")
+            }
+            Self::DialectNamespaceExpected(namespace) => {
+                write!(formatter, "dialect namespace expected: {namespace}")
             }
             Self::ElementExpected { r#type, value } => {
                 write!(formatter, "element of {type} type expected: {value}")
@@ -192,6 +199,9 @@ impl Display for Error {
             }
             Self::UnknownDiagnosticSeverity(severity) => {
                 write!(formatter, "unknown diagnostic severity: {severity}")
+            }
+            Self::UnregisteredDialectsNotAllowed => {
+                write!(formatter, "unregistered dialects not allowed")
             }
             Self::Utf8(error) => {
                 write!(formatter, "{error}")

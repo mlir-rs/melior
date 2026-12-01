@@ -54,6 +54,13 @@ impl<'c> FloatAttribute<'c> {
 
 attribute_traits!(FloatAttribute, is_float, "float");
 
+class_functions!(
+    FloatAttribute,
+    "float attribute",
+    mlirFloatAttrGetName,
+    mlirFloatAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,6 +96,25 @@ mod tests {
         let attr = FloatAttribute::checked(location, integer_type, 1.0);
 
         assert!(attr.is_none());
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(FloatAttribute::name().as_str(), Ok("builtin.float"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            FloatAttribute::new(&context, Type::float64(&context), 42.0).type_id(),
+            FloatAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            FloatAttribute::static_type_id()
+        );
     }
 
     #[test]

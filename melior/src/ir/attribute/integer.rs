@@ -38,6 +38,13 @@ impl<'c> IntegerAttribute<'c> {
 
 attribute_traits!(IntegerAttribute, is_integer, "integer");
 
+class_functions!(
+    IntegerAttribute,
+    "integer attribute",
+    mlirIntegerAttrGetName,
+    mlirIntegerAttrGetTypeID
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,6 +57,25 @@ mod tests {
         assert_eq!(
             IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).value(),
             42
+        );
+    }
+
+    #[test]
+    fn name() {
+        assert_eq!(IntegerAttribute::name().as_str(), Ok("builtin.integer"));
+    }
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).type_id(),
+            IntegerAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::unit(&context).type_id(),
+            IntegerAttribute::static_type_id()
         );
     }
 
