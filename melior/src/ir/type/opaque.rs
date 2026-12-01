@@ -23,18 +23,18 @@ impl<'c> OpaqueType<'c> {
                 character.is_ascii_alphanumeric() || matches!(character, '_' | '$')
             }))
         {
-            return Err(Error::DialectNamespaceExpected(dialect_namespace.into()));
+            Err(Error::DialectNamespaceExpected(dialect_namespace.into()))
         } else if !context.allow_unregistered_dialects() {
-            return Err(Error::UnregisteredDialectsNotAllowed);
+            Err(Error::UnregisteredDialectsNotAllowed)
+        } else {
+            Ok(unsafe {
+                Self::from_raw(mlirOpaqueTypeGet(
+                    context.to_raw(),
+                    StringRef::new(dialect_namespace).to_raw(),
+                    StringRef::new(data).to_raw(),
+                ))
+            })
         }
-
-        Ok(unsafe {
-            Self::from_raw(mlirOpaqueTypeGet(
-                context.to_raw(),
-                StringRef::new(dialect_namespace).to_raw(),
-                StringRef::new(data).to_raw(),
-            ))
-        })
     }
 
     /// Returns a dialect namespace.
