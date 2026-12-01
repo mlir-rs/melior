@@ -90,10 +90,11 @@ pub fn translate_module_to_llvm_ir<'c>(
 ///
 /// Dimension and symbol positions in the expression must be less than
 /// `num_dims` and `num_symbols`. The sum of `num_dims`, `num_symbols` and the
-/// number of multiplication, division and modulo operations in the expression
-/// must be less than `u32::MAX`. Coefficients of the expression and every
-/// operand in it, expanded into sums of dimensions, symbols, constants and the
-/// results of those operations, must fit in `i64` and must not be `i64::MIN`.
+/// number of local variables that MLIR adds for modulo, division and
+/// non-constant multiplication terms while flattening the expression must be
+/// less than `u32::MAX`. Integer arithmetic that MLIR performs on coefficients
+/// and constants while flattening and simplifying the expression must not
+/// overflow `i64`.
 // TODO Make this safe when MLIR checks expressions while flattening them.
 pub unsafe fn simplify_affine_expression<'c>(
     expression: AffineExpr<'c>,
