@@ -21,7 +21,6 @@ use mlir_sys::{
     mlirAffineExprIsSymbolicOrConstant, mlirAffineExprPrint, mlirAffineExprShiftDims,
     mlirAffineExprShiftSymbols, mlirAffineFloorDivExprGet, mlirAffineModExprGet,
     mlirAffineMulExprGet, mlirAffineSymbolExprGet, mlirAffineSymbolExprGetPosition,
-    mlirSimplifyAffineExpr,
 };
 
 /// An affine expression.
@@ -206,21 +205,6 @@ impl<'c> AffineExpr<'c> {
                 num_symbols as u32,
                 shift as u32,
                 offset as u32,
-            ))
-        }
-    }
-
-    /// Simplifies an affine expression with `num_dims` dimensions and
-    /// `num_symbols` symbols.
-    // TODO Reject dimension and symbol positions out of their counts.
-    // TODO Reject counts and local variables that overflow the column count.
-    // TODO Reject expressions whose flattened coefficients overflow.
-    pub fn simplify(&self, num_dims: usize, num_symbols: usize) -> Self {
-        unsafe {
-            Self::from_raw(mlirSimplifyAffineExpr(
-                self.raw,
-                num_dims as u32,
-                num_symbols as u32,
             ))
         }
     }
@@ -507,26 +491,6 @@ mod tests {
         let expr = AffineExpr::symbol(&context, 0);
         let shifted = expr.shift_symbols(1, 1, 0);
         assert_eq!(shifted, AffineExpr::symbol(&context, 1));
-    }
-
-    #[test]
-    fn simplify() {
-        let context = Context::new();
-        let dim = AffineExpr::dim(&context, 0);
-        let other_dim = AffineExpr::dim(&context, 1);
-        let expr = dim * AffineExpr::constant(&context, 2)
-            + other_dim
-            + dim * AffineExpr::constant(&context, -2);
-
-        assert_eq!(expr.simplify(2, 0), other_dim);
-    }
-
-    #[test]
-    fn simplify_with_extra_inputs() {
-        let context = Context::new();
-        let expr = AffineExpr::dim(&context, 0) + AffineExpr::symbol(&context, 0);
-
-        assert_eq!(expr.simplify(3, 4), expr);
     }
 
     #[test]

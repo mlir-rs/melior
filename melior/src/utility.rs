@@ -1,8 +1,14 @@
 //! Utility functions.
 
 use crate::{
-    Error, context::Context, dialect::DialectRegistry, ir::Module, llvm,
-    logical_result::LogicalResult, pass, string_ref::StringRef,
+    Error,
+    context::Context,
+    dialect::DialectRegistry,
+    ir::{AffineExpr, Module},
+    llvm,
+    logical_result::LogicalResult,
+    pass,
+    string_ref::StringRef,
 };
 use core::{
     ffi::{CStr, c_void},
@@ -12,7 +18,7 @@ use mlir_sys::{
     MlirStringRef, mlirEnableGlobalDebug, mlirIsCurrentDebugType, mlirIsGlobalDebugEnabled,
     mlirLoadIRDLDialects, mlirParsePassPipeline, mlirRegisterAllDialects,
     mlirRegisterAllLLVMTranslations, mlirRegisterAllPasses, mlirSetGlobalDebugType,
-    mlirSetGlobalDebugTypes, mlirTranslateModuleToLLVMIR,
+    mlirSetGlobalDebugTypes, mlirSimplifyAffineExpr, mlirTranslateModuleToLLVMIR,
 };
 use std::sync::Once;
 
@@ -75,6 +81,32 @@ pub fn translate_module_to_llvm_ir<'c>(
         ))
     }
     .ok_or(Error::TranslateToLlvmIr)
+}
+
+/// Simplifies an affine expression with `num_dims` dimensions and
+/// `num_symbols` symbols.
+///
+/// # Safety
+///
+/// Dimension and symbol positions in the expression must be less than
+/// `num_dims` and `num_symbols`. The sum of `num_dims`, `num_symbols` and the
+/// number of multiplication, division and modulo operations in the expression
+/// must be less than `u32::MAX`. Coefficients of the expression and every
+/// operand in it, expanded into sums of dimensions, symbols, constants and the
+/// results of those operations, must fit in `i64` and must not be `i64::MIN`.
+// TODO Make this safe when MLIR checks expressions while flattening them.
+pub unsafe fn simplify_affine_expression<'c>(
+    expression: AffineExpr<'c>,
+    num_dims: usize,
+    num_symbols: usize,
+) -> AffineExpr<'c> {
+    unsafe {
+        AffineExpr::from_raw(mlirSimplifyAffineExpr(
+            expression.to_raw(),
+            num_dims as u32,
+            num_symbols as u32,
+        ))
+    }
 }
 
 /// Sets the global debug flag.
@@ -269,6 +301,37 @@ mod tests {
         assert_eq!(
             translate_module_to_llvm_ir(&module, &llvm::Context::new()).unwrap_err(),
             Error::TranslateToLlvmIr
+        );
+    }
+
+    #[test]
+    fn simplify_expression() {
+        let context = Context::new();
+        let dim = AffineExpr::dim(&context, 0);
+        let other_dim = AffineExpr::dim(&context, 1);
+
+        assert_eq!(
+            unsafe {
+                simplify_affine_expression(
+                    dim * AffineExpr::constant(&context, 2)
+                        + other_dim
+                        + dim * AffineExpr::constant(&context, -2),
+                    2,
+                    0,
+                )
+            },
+            other_dim
+        );
+    }
+
+    #[test]
+    fn simplify_expression_with_extra_inputs() {
+        let context = Context::new();
+        let expression = AffineExpr::dim(&context, 0) + AffineExpr::symbol(&context, 0);
+
+        assert_eq!(
+            unsafe { simplify_affine_expression(expression, 3, 4) },
+            expression
         );
     }
 }
