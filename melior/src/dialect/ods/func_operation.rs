@@ -1,7 +1,6 @@
 use super::func::FuncOperation;
 use crate::{
     Error, StringRef,
-    dialect::Dialect,
     ir::{
         Attribute, AttributeLike,
         attribute::{ArrayAttribute, DictionaryAttribute},
@@ -9,7 +8,7 @@ use crate::{
         r#type::FunctionType,
     },
 };
-use mlir_sys::{mlirDialectIsAExtensibleDialect, mlirFuncSetArgAttr, mlirFuncSetResultAttr};
+use mlir_sys::{mlirFuncSetArgAttr, mlirFuncSetResultAttr};
 
 impl<'c> FuncOperation<'c> {
     /// Sets an attribute of an argument.
@@ -74,7 +73,9 @@ impl<'c> FuncOperation<'c> {
         let operation = self.as_operation();
 
         if operation.type_id().is_none()
-            || is_extensible(unsafe { operation.context().to_ref() }.get_or_load_dialect("func"))
+            || unsafe { operation.context().to_ref() }
+                .get_or_load_dialect("func")
+                .is_extensible()
         {
             return Err(Error::OperationExpected("func.func", operation.to_string()));
         } else if index >= count(&FunctionType::try_from(self.function_type()?.value())?) {
@@ -89,10 +90,6 @@ impl<'c> FuncOperation<'c> {
 
         Ok(())
     }
-}
-
-fn is_extensible(dialect: Dialect) -> bool {
-    unsafe { mlirDialectIsAExtensibleDialect(dialect.raw) }
 }
 
 #[cfg(test)]
