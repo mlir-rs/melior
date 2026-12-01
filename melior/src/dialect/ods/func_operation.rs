@@ -1,13 +1,15 @@
 use super::func::FuncOperation;
 use crate::{
     Error, StringRef,
+    dialect::Dialect,
     ir::{
         Attribute, AttributeLike,
         attribute::{ArrayAttribute, DictionaryAttribute},
+        operation::OperationLike,
         r#type::FunctionType,
     },
 };
-use mlir_sys::{mlirFuncSetArgAttr, mlirFuncSetResultAttr};
+use mlir_sys::{mlirDialectIsAExtensibleDialect, mlirFuncSetArgAttr, mlirFuncSetResultAttr};
 
 impl<'c> FuncOperation<'c> {
     /// Sets an attribute of an argument.
@@ -69,10 +71,16 @@ impl<'c> FuncOperation<'c> {
         count: fn(&FunctionType<'c>) -> usize,
         attributes: Option<ArrayAttribute<'c>>,
     ) -> Result<(), Error> {
-        if index >= count(&FunctionType::try_from(self.function_type()?.value())?) {
+        let operation = self.as_operation();
+
+        if operation.type_id().is_none()
+            || is_extensible(unsafe { operation.context().to_ref() }.get_or_load_dialect("func"))
+        {
+            return Err(Error::OperationExpected("func.func", operation.to_string()));
+        } else if index >= count(&FunctionType::try_from(self.function_type()?.value())?) {
             return Err(Error::PositionOutOfBounds {
                 name,
-                value: self.as_operation().to_string(),
+                value: operation.to_string(),
                 index,
             });
         } else if let Some(attributes) = attributes {
@@ -83,18 +91,25 @@ impl<'c> FuncOperation<'c> {
     }
 }
 
+fn is_extensible(dialect: Dialect) -> bool {
+    unsafe { mlirDialectIsAExtensibleDialect(dialect.raw) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{super::func, *};
     use crate::{
         Context,
+        dialect::{DialectHandle, DialectRegistry},
         ir::{
-            Location, Region, Type,
+            Identifier, Location, Module, Region, Type,
             attribute::{IntegerAttribute, StringAttribute, TypeAttribute},
-            operation::OperationLike,
+            operation::OperationBuilder,
         },
         test::create_test_context,
+        utility::{load_irdl_dialects, register_all_dialects},
     };
+    use mlir_sys::mlirGetDialectHandle__irdl__;
     use pretty_assertions::assert_eq;
 
     fn create_function<'c>(
@@ -246,6 +261,76 @@ mod tests {
         assert_eq!(
             function.set_result_attribute(0, "foo", Attribute::unit(&context)),
             Err(Error::AttributeExpected("dictionary", "42 : i64".into()))
+        );
+    }
+
+    #[test]
+    fn fail_to_set_argument_attribute_of_function_without_dialect() {
+        let context = Context::new();
+        let mut function = create_function(&context, &[Type::index(&context)], &[]);
+
+        assert_eq!(
+            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Err(Error::OperationExpected(
+                "func.func",
+                function.as_operation().to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn fail_to_set_argument_attribute_of_unregistered_function() {
+        let registry = DialectRegistry::new();
+        register_all_dialects(&registry);
+        let context = Context::new();
+        context.append_dialect_registry(&registry);
+        context.set_allow_unregistered_dialects(true);
+        let dialect_count = context.loaded_dialect_count();
+        let mut function = FuncOperation::try_from(
+            OperationBuilder::new("func.func", Location::unknown(&context))
+                .add_attributes(&[(
+                    Identifier::new(&context, "function_type"),
+                    TypeAttribute::new(
+                        FunctionType::new(&context, &[Type::index(&context)], &[]).into(),
+                    )
+                    .into(),
+                )])
+                .add_regions([Region::new()])
+                .build()
+                .unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Err(Error::OperationExpected(
+                "func.func",
+                function.as_operation().to_string()
+            ))
+        );
+        assert_eq!(context.loaded_dialect_count(), dialect_count);
+    }
+
+    #[test]
+    fn fail_to_set_argument_attribute_of_irdl_function() {
+        let registry = DialectRegistry::new();
+        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
+            .insert_dialect(&registry);
+        let context = Context::new();
+        context.append_dialect_registry(&registry);
+
+        assert!(load_irdl_dialects(
+            &Module::parse(&context, "irdl.dialect @func { irdl.operation @func {} }").unwrap()
+        ));
+
+        let mut function = create_function(&context, &[Type::index(&context)], &[]);
+
+        assert_eq!(
+            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Err(Error::OperationExpected(
+                "func.func",
+                function.as_operation().to_string()
+            ))
         );
     }
 }

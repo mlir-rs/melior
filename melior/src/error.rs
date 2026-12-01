@@ -58,6 +58,8 @@ pub enum Error {
     OperationBuild,
     /// An operand not found.
     OperandNotFound(&'static str),
+    /// An operation of a name expected.
+    OperationExpected(&'static str, String),
     /// An operation result expected.
     OperationResultExpected(String),
     /// A failure of pass pipeline parsing.
@@ -156,6 +158,9 @@ impl Display for Error {
             }
             Self::OperandNotFound(name) => {
                 write!(formatter, "operand {name} not found")
+            }
+            Self::OperationExpected(name, operation) => {
+                write!(formatter, "{name} operation expected: {operation}")
             }
             Self::OperationResultExpected(value) => {
                 write!(formatter, "operation result expected: {value}")
