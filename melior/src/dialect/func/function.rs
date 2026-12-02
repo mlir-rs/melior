@@ -1,16 +1,21 @@
 use crate::{
     Error, StringRef,
-    dialect::ods::func::FuncOperation,
     ir::{
-        Attribute, AttributeLike,
-        attribute::{ArrayAttribute, DictionaryAttribute},
+        Attribute, AttributeLike, Operation,
+        attribute::{ArrayAttribute, DictionaryAttribute, TypeAttribute},
         operation::OperationLike,
         r#type::FunctionType,
     },
 };
 use mlir_sys::{mlirFuncSetArgAttr, mlirFuncSetResultAttr};
 
-impl<'c> FuncOperation<'c> {
+/// A function.
+#[derive(Debug)]
+pub struct Function<'c> {
+    operation: Operation<'c>,
+}
+
+impl<'c> Function<'c> {
     /// Sets an attribute of an argument.
     pub fn set_argument_attribute(
         &mut self,
@@ -22,12 +27,12 @@ impl<'c> FuncOperation<'c> {
             index,
             "function argument",
             FunctionType::input_count,
-            self.arg_attrs().ok(),
+            "arg_attrs",
         )?;
 
         unsafe {
             mlirFuncSetArgAttr(
-                self.as_operation().to_raw(),
+                self.operation.to_raw(),
                 index as isize,
                 StringRef::new(name).to_raw(),
                 attribute.to_raw(),
@@ -48,12 +53,12 @@ impl<'c> FuncOperation<'c> {
             index,
             "function result",
             FunctionType::result_count,
-            self.res_attrs().ok(),
+            "res_attrs",
         )?;
 
         unsafe {
             mlirFuncSetResultAttr(
-                self.as_operation().to_raw(),
+                self.operation.to_raw(),
                 index as isize,
                 StringRef::new(name).to_raw(),
                 attribute.to_raw(),
@@ -63,33 +68,58 @@ impl<'c> FuncOperation<'c> {
         Ok(())
     }
 
+    /// Returns an operation.
+    pub const fn as_operation(&self) -> &Operation<'c> {
+        &self.operation
+    }
+
     fn check_attribute_index(
         &self,
         index: usize,
         name: &'static str,
         count: fn(&FunctionType<'c>) -> usize,
-        attributes: Option<ArrayAttribute<'c>>,
+        attributes_name: &str,
     ) -> Result<(), Error> {
-        let operation = self.as_operation();
-        let context = operation.context();
-
-        if operation.type_id().is_none()
-            || unsafe { context.to_ref() }
-                .get_or_load_dialect("func")
-                .is_extensible()
+        if index
+            >= count(&FunctionType::try_from(
+                TypeAttribute::try_from(self.operation.attribute("function_type")?)?.value(),
+            )?)
         {
-            return Err(Error::OperationExpected("func.func", operation.to_string()));
-        } else if index >= count(&FunctionType::try_from(self.function_type()?.value())?) {
             return Err(Error::PositionOutOfBounds {
                 name,
-                value: operation.to_string(),
+                value: self.operation.to_string(),
                 index,
             });
-        } else if let Some(attributes) = attributes {
-            DictionaryAttribute::try_from(attributes.element(index)?)?;
+        } else if let Ok(attributes) = self.operation.attribute(attributes_name) {
+            DictionaryAttribute::try_from(ArrayAttribute::try_from(attributes)?.element(index)?)?;
         }
 
         Ok(())
+    }
+}
+
+impl<'c> TryFrom<Operation<'c>> for Function<'c> {
+    type Error = Operation<'c>;
+
+    fn try_from(operation: Operation<'c>) -> Result<Self, Self::Error> {
+        let context = operation.context();
+
+        if operation.name().as_string_ref().as_str() == Ok("func.func")
+            && operation.type_id().is_some()
+            && !unsafe { context.to_ref() }
+                .get_or_load_dialect("func")
+                .is_extensible()
+        {
+            Ok(Self { operation })
+        } else {
+            Err(operation)
+        }
+    }
+}
+
+impl<'c> From<Function<'c>> for Operation<'c> {
+    fn from(function: Function<'c>) -> Self {
+        function.operation
     }
 }
 
@@ -98,11 +128,11 @@ mod tests {
     use super::*;
     use crate::{
         Context,
-        dialect::{DialectHandle, DialectRegistry, ods::func},
+        dialect::{DialectHandle, DialectRegistry, func},
         ir::{
             Identifier, Location, Module, Region, Type,
-            attribute::{IntegerAttribute, StringAttribute, TypeAttribute},
-            operation::OperationBuilder,
+            attribute::{IntegerAttribute, StringAttribute},
+            operation::{OperationBuilder, OperationMutLike},
             r#type::IntegerType,
         },
         test::create_test_context,
@@ -111,22 +141,30 @@ mod tests {
     use mlir_sys::mlirGetDialectHandle__irdl__;
     use pretty_assertions::assert_eq;
 
+    fn create_function_operation<'c>(
+        context: &'c Context,
+        inputs: &[Type<'c>],
+        results: &[Type<'c>],
+    ) -> Operation<'c> {
+        func::func(
+            context,
+            StringAttribute::new(context, "foo"),
+            TypeAttribute::new(FunctionType::new(context, inputs, results).into()),
+            Region::new(),
+            &[(
+                Identifier::new(context, "sym_visibility"),
+                StringAttribute::new(context, "private").into(),
+            )],
+            Location::unknown(context),
+        )
+    }
+
     fn create_function<'c>(
         context: &'c Context,
         inputs: &[Type<'c>],
         results: &[Type<'c>],
-    ) -> FuncOperation<'c> {
-        let mut function = func::func(
-            context,
-            Region::new(),
-            StringAttribute::new(context, "foo"),
-            TypeAttribute::new(FunctionType::new(context, inputs, results).into()),
-            Location::unknown(context),
-        );
-
-        function.set_sym_visibility(StringAttribute::new(context, "private"));
-
-        function
+    ) -> Function<'c> {
+        Function::try_from(create_function_operation(context, inputs, results)).unwrap()
     }
 
     fn create_alignment(context: &Context) -> Attribute<'_> {
@@ -144,7 +182,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            function.arg_attrs().map(Attribute::from),
+            function.as_operation().attribute("arg_attrs"),
             Ok(Attribute::parse(&context, "[{}, {llvm.align = 8 : i64}]").unwrap())
         );
         assert!(function.as_operation().verify());
@@ -161,10 +199,19 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            function.res_attrs().map(Attribute::from),
+            function.as_operation().attribute("res_attrs"),
             Ok(Attribute::parse(&context, "[{llvm.align = 8 : i64}, {}]").unwrap())
         );
         assert!(function.as_operation().verify());
+    }
+
+    #[test]
+    fn convert_into_operation() {
+        let context = create_test_context();
+        let function = create_function(&context, &[], &[]);
+        let string = function.as_operation().to_string();
+
+        assert_eq!(Operation::from(function).to_string(), string);
     }
 
     #[test]
@@ -200,7 +247,7 @@ mod tests {
     #[test]
     fn fail_to_set_argument_attribute_without_function_type() {
         let context = create_test_context();
-        let mut function = FuncOperation::try_from(
+        let mut function = Function::try_from(
             OperationBuilder::new("func.func", Location::unknown(&context))
                 .add_regions([Region::new()])
                 .build()
@@ -217,12 +264,17 @@ mod tests {
     #[test]
     fn fail_to_set_argument_attribute_with_non_function_type() {
         let context = create_test_context();
-        let mut function = create_function(&context, &[Type::index(&context)], &[]);
+        let mut operation = create_function_operation(&context, &[Type::index(&context)], &[]);
 
-        function.set_function_type(TypeAttribute::new(Type::index(&context)));
+        operation.set_attribute(
+            "function_type",
+            TypeAttribute::new(Type::index(&context)).into(),
+        );
 
         assert_eq!(
-            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Function::try_from(operation)
+                .unwrap()
+                .set_argument_attribute(0, "foo", Attribute::unit(&context)),
             Err(Error::TypeExpected("function", "index".into()))
         );
     }
@@ -231,15 +283,17 @@ mod tests {
     fn fail_to_set_argument_attribute_with_short_argument_attributes() {
         let context = create_test_context();
         let index_type = Type::index(&context);
-        let mut function = create_function(&context, &[index_type, index_type], &[]);
+        let mut operation = create_function_operation(&context, &[index_type, index_type], &[]);
 
-        function.set_arg_attrs(ArrayAttribute::new(
-            &context,
-            &[DictionaryAttribute::new(&context, &[]).into()],
-        ));
+        operation.set_attribute(
+            "arg_attrs",
+            ArrayAttribute::new(&context, &[DictionaryAttribute::new(&context, &[]).into()]).into(),
+        );
 
         assert_eq!(
-            function.set_argument_attribute(1, "foo", Attribute::unit(&context)),
+            Function::try_from(operation)
+                .unwrap()
+                .set_argument_attribute(1, "foo", Attribute::unit(&context)),
             Err(Error::PositionOutOfBounds {
                 name: "array element",
                 value: "[{}]".into(),
@@ -251,12 +305,16 @@ mod tests {
     #[test]
     fn fail_to_set_result_attribute_with_short_result_attributes() {
         let context = create_test_context();
-        let mut function = create_function(&context, &[], &[Type::index(&context)]);
+        let mut operation = create_function_operation(&context, &[], &[Type::index(&context)]);
 
-        function.set_res_attrs(ArrayAttribute::new(&context, &[]));
+        operation.set_attribute("res_attrs", ArrayAttribute::new(&context, &[]).into());
 
         assert_eq!(
-            function.set_result_attribute(0, "foo", Attribute::unit(&context)),
+            Function::try_from(operation).unwrap().set_result_attribute(
+                0,
+                "foo",
+                Attribute::unit(&context)
+            ),
             Err(Error::PositionOutOfBounds {
                 name: "array element",
                 value: "[]".into(),
@@ -268,15 +326,17 @@ mod tests {
     #[test]
     fn fail_to_set_argument_attribute_with_non_dictionary_argument_attribute() {
         let context = create_test_context();
-        let mut function = create_function(&context, &[Type::index(&context)], &[]);
+        let mut operation = create_function_operation(&context, &[Type::index(&context)], &[]);
 
-        function.set_arg_attrs(ArrayAttribute::new(
-            &context,
-            &[Attribute::parse(&context, "42").unwrap()],
-        ));
+        operation.set_attribute(
+            "arg_attrs",
+            ArrayAttribute::new(&context, &[Attribute::parse(&context, "42").unwrap()]).into(),
+        );
 
         assert_eq!(
-            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
+            Function::try_from(operation)
+                .unwrap()
+                .set_argument_attribute(0, "foo", Attribute::unit(&context)),
             Err(Error::AttributeExpected("dictionary", "42 : i64".into()))
         );
     }
@@ -284,68 +344,69 @@ mod tests {
     #[test]
     fn fail_to_set_result_attribute_with_non_dictionary_result_attribute() {
         let context = create_test_context();
-        let mut function = create_function(&context, &[], &[Type::index(&context)]);
+        let mut operation = create_function_operation(&context, &[], &[Type::index(&context)]);
 
-        function.set_res_attrs(ArrayAttribute::new(
-            &context,
-            &[Attribute::parse(&context, "42").unwrap()],
-        ));
+        operation.set_attribute(
+            "res_attrs",
+            ArrayAttribute::new(&context, &[Attribute::parse(&context, "42").unwrap()]).into(),
+        );
 
         assert_eq!(
-            function.set_result_attribute(0, "foo", Attribute::unit(&context)),
+            Function::try_from(operation).unwrap().set_result_attribute(
+                0,
+                "foo",
+                Attribute::unit(&context)
+            ),
             Err(Error::AttributeExpected("dictionary", "42 : i64".into()))
         );
     }
 
     #[test]
-    fn fail_to_set_argument_attribute_of_function_without_dialect() {
-        let context = Context::new();
-        let mut function = create_function(&context, &[Type::index(&context)], &[]);
+    fn fail_to_convert_other_operation() {
+        let context = create_test_context();
+        let operation = func::r#return(&[], Location::unknown(&context));
+        let string = operation.to_string();
 
         assert_eq!(
-            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
-            Err(Error::OperationExpected(
-                "func.func",
-                function.as_operation().to_string()
-            ))
+            Function::try_from(operation).unwrap_err().to_string(),
+            string
         );
     }
 
     #[test]
-    fn fail_to_set_argument_attribute_of_unregistered_function() {
+    fn fail_to_convert_function_without_dialect() {
+        let context = Context::new();
+        let operation = create_function_operation(&context, &[Type::index(&context)], &[]);
+        let string = operation.to_string();
+
+        assert_eq!(
+            Function::try_from(operation).unwrap_err().to_string(),
+            string
+        );
+    }
+
+    #[test]
+    fn fail_to_convert_unregistered_function() {
         let registry = DialectRegistry::new();
         register_all_dialects(&registry);
         let context = Context::new();
         context.append_dialect_registry(&registry);
         context.set_allow_unregistered_dialects(true);
         let dialect_count = context.loaded_dialect_count();
-        let mut function = FuncOperation::try_from(
-            OperationBuilder::new("func.func", Location::unknown(&context))
-                .add_attributes(&[(
-                    Identifier::new(&context, "function_type"),
-                    TypeAttribute::new(
-                        FunctionType::new(&context, &[Type::index(&context)], &[]).into(),
-                    )
-                    .into(),
-                )])
-                .add_regions([Region::new()])
-                .build()
-                .unwrap(),
-        )
-        .unwrap();
 
-        assert_eq!(
-            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
-            Err(Error::OperationExpected(
-                "func.func",
-                function.as_operation().to_string()
+        assert!(
+            Function::try_from(create_function_operation(
+                &context,
+                &[Type::index(&context)],
+                &[]
             ))
+            .is_err()
         );
         assert_eq!(context.loaded_dialect_count(), dialect_count);
     }
 
     #[test]
-    fn fail_to_set_argument_attribute_of_irdl_function() {
+    fn fail_to_convert_irdl_function() {
         let registry = DialectRegistry::new();
         unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
             .insert_dialect(&registry);
@@ -355,15 +416,13 @@ mod tests {
         assert!(load_irdl_dialects(
             &Module::parse(&context, "irdl.dialect @func { irdl.operation @func {} }").unwrap()
         ));
-
-        let mut function = create_function(&context, &[Type::index(&context)], &[]);
-
-        assert_eq!(
-            function.set_argument_attribute(0, "foo", Attribute::unit(&context)),
-            Err(Error::OperationExpected(
-                "func.func",
-                function.as_operation().to_string()
+        assert!(
+            Function::try_from(create_function_operation(
+                &context,
+                &[Type::index(&context)],
+                &[]
             ))
+            .is_err()
         );
     }
 }
