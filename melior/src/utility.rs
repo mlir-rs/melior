@@ -1,16 +1,24 @@
 //! Utility functions.
 
 use crate::{
-    Error, context::Context, dialect::DialectRegistry, ir::Module, llvm,
-    logical_result::LogicalResult, pass, string_ref::StringRef,
+    Error,
+    context::Context,
+    dialect::DialectRegistry,
+    ir::{AffineExpr, Module},
+    llvm,
+    logical_result::LogicalResult,
+    pass,
+    string_ref::StringRef,
 };
 use core::{
-    ffi::c_void,
+    ffi::{CStr, c_void},
     fmt::{self, Formatter},
 };
 use mlir_sys::{
-    MlirStringRef, mlirLoadIRDLDialects, mlirParsePassPipeline, mlirRegisterAllDialects,
-    mlirRegisterAllLLVMTranslations, mlirRegisterAllPasses, mlirTranslateModuleToLLVMIR,
+    MlirStringRef, mlirEnableGlobalDebug, mlirIsCurrentDebugType, mlirIsGlobalDebugEnabled,
+    mlirLoadIRDLDialects, mlirParsePassPipeline, mlirRegisterAllDialects,
+    mlirRegisterAllLLVMTranslations, mlirRegisterAllPasses, mlirSetGlobalDebugType,
+    mlirSetGlobalDebugTypes, mlirSimplifyAffineExpr, mlirTranslateModuleToLLVMIR,
 };
 use std::sync::Once;
 
@@ -73,6 +81,90 @@ pub fn translate_module_to_llvm_ir<'c>(
         ))
     }
     .ok_or(Error::TranslateToLlvmIr)
+}
+
+/// Simplifies an affine expression with `num_dims` dimensions and
+/// `num_symbols` symbols.
+///
+/// # Safety
+///
+/// Dimension and symbol positions in the expression must be less than
+/// `num_dims` and `num_symbols`. The sum of `num_dims`, `num_symbols` and the
+/// number of local variables that MLIR adds for modulo, division and
+/// non-constant multiplication terms while flattening the expression and
+/// expressions derived from it must be less than `u32::MAX`. Integer
+/// arithmetic that MLIR performs on coefficients and constants while flattening
+/// and simplifying the expression must not overflow `i64`.
+// TODO Make this safe when MLIR checks expressions while flattening them.
+pub unsafe fn simplify_affine_expression<'c>(
+    expression: AffineExpr<'c>,
+    num_dims: usize,
+    num_symbols: usize,
+) -> AffineExpr<'c> {
+    unsafe {
+        AffineExpr::from_raw(mlirSimplifyAffineExpr(
+            expression.to_raw(),
+            num_dims as u32,
+            num_symbols as u32,
+        ))
+    }
+}
+
+/// Sets the global debug flag.
+///
+/// Most debug output is compiled out of LLVM built without assertions.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn enable_global_debug(enabled: bool) {
+    unsafe { mlirEnableGlobalDebug(enabled) }
+}
+
+/// Returns `true` if the global debug flag is set.
+pub fn is_global_debug_enabled() -> bool {
+    unsafe { mlirIsGlobalDebugEnabled() }
+}
+
+/// Sets a current debug type.
+///
+/// This function does nothing with LLVM built without assertions.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn set_global_debug_type(r#type: &CStr) {
+    unsafe { mlirSetGlobalDebugType(r#type.as_ptr()) }
+}
+
+/// Sets current debug types.
+///
+/// This function does nothing with LLVM built without assertions.
+///
+/// # Safety
+///
+/// No other threads may access the global debug state at the same time,
+/// including MLIR and LLVM running in them.
+pub unsafe fn set_global_debug_types(types: &[&CStr]) {
+    unsafe {
+        mlirSetGlobalDebugTypes(
+            types
+                .iter()
+                .map(|r#type| r#type.as_ptr())
+                .collect::<Vec<_>>()
+                .as_mut_ptr(),
+            types.len() as isize,
+        )
+    }
+}
+
+/// Returns `true` if a debug type is current.
+///
+/// This function always returns `false` with LLVM built without assertions.
+pub fn is_current_debug_type(r#type: &CStr) -> bool {
+    unsafe { mlirIsCurrentDebugType(r#type.as_ptr()) }
 }
 
 unsafe extern "C" fn handle_parse_error(raw_string: MlirStringRef, data: *mut c_void) {
@@ -210,6 +302,37 @@ mod tests {
         assert_eq!(
             translate_module_to_llvm_ir(&module, &llvm::Context::new()).unwrap_err(),
             Error::TranslateToLlvmIr
+        );
+    }
+
+    #[test]
+    fn simplify_expression() {
+        let context = Context::new();
+        let dim = AffineExpr::dim(&context, 0);
+        let other_dim = AffineExpr::dim(&context, 1);
+
+        assert_eq!(
+            unsafe {
+                simplify_affine_expression(
+                    dim * AffineExpr::constant(&context, 2)
+                        + other_dim
+                        + dim * AffineExpr::constant(&context, -2),
+                    2,
+                    0,
+                )
+            },
+            other_dim
+        );
+    }
+
+    #[test]
+    fn simplify_expression_with_extra_inputs() {
+        let context = Context::new();
+        let expression = AffineExpr::dim(&context, 0) + AffineExpr::symbol(&context, 0);
+
+        assert_eq!(
+            unsafe { simplify_affine_expression(expression, 3, 4) },
+            expression
         );
     }
 }

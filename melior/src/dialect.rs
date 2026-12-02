@@ -16,7 +16,10 @@ use crate::{
     string_ref::StringRef,
 };
 use core::{marker::PhantomData, str::Utf8Error};
-use mlir_sys::{MlirDialect, mlirDialectEqual, mlirDialectGetContext, mlirDialectGetNamespace};
+use mlir_sys::{
+    MlirDialect, mlirDialectEqual, mlirDialectGetContext, mlirDialectGetNamespace,
+    mlirDialectIsAExtensibleDialect,
+};
 
 #[cfg(feature = "ods-dialects")]
 pub mod ods;
@@ -37,6 +40,11 @@ impl<'c> Dialect<'c> {
     /// Returns a namespace.
     pub fn namespace(&self) -> Result<&'c str, Utf8Error> {
         unsafe { StringRef::from_raw(mlirDialectGetNamespace(self.raw)) }.as_str()
+    }
+
+    /// Returns `true` if a dialect is extensible.
+    pub fn is_extensible(&self) -> bool {
+        unsafe { mlirDialectIsAExtensibleDialect(self.raw) }
     }
 
     /// Creates a dialect from a raw object.
@@ -63,6 +71,8 @@ impl Eq for Dialect<'_> {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{ir::Module, utility::load_irdl_dialects};
+    use mlir_sys::mlirGetDialectHandle__irdl__;
 
     #[test]
     fn namespace() {
@@ -87,6 +97,27 @@ mod tests {
         };
 
         assert_eq!(namespace, Ok("llvm"));
+    }
+
+    #[test]
+    fn is_extensible() {
+        let registry = DialectRegistry::new();
+        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
+            .insert_dialect(&registry);
+        let context = Context::new();
+        context.append_dialect_registry(&registry);
+
+        assert!(load_irdl_dialects(
+            &Module::parse(&context, "irdl.dialect @foo { irdl.operation @bar {} }").unwrap()
+        ));
+        assert!(context.get_or_load_dialect("foo").is_extensible());
+    }
+
+    #[test]
+    fn is_not_extensible() {
+        let context = Context::new();
+
+        assert!(!DialectHandle::func().load_dialect(&context).is_extensible());
     }
 
     #[test]

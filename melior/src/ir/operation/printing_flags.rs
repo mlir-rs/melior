@@ -1,7 +1,9 @@
 use mlir_sys::{
-    MlirOpPrintingFlags, mlirOpPrintingFlagsCreate, mlirOpPrintingFlagsDestroy,
-    mlirOpPrintingFlagsElideLargeElementsAttrs, mlirOpPrintingFlagsEnableDebugInfo,
-    mlirOpPrintingFlagsPrintGenericOpForm, mlirOpPrintingFlagsUseLocalScope,
+    MlirOpPrintingFlags, mlirOpPrintingFlagsAssumeVerified, mlirOpPrintingFlagsCreate,
+    mlirOpPrintingFlagsDestroy, mlirOpPrintingFlagsElideLargeElementsAttrs,
+    mlirOpPrintingFlagsElideLargeResourceString, mlirOpPrintingFlagsEnableDebugInfo,
+    mlirOpPrintingFlagsPrintGenericOpForm, mlirOpPrintingFlagsPrintNameLocAsPrefix,
+    mlirOpPrintingFlagsSkipRegions, mlirOpPrintingFlagsUseLocalScope,
 };
 
 /// Operation printing flags.
@@ -21,6 +23,13 @@ impl OperationPrintingFlags {
         self
     }
 
+    /// Elides large resource strings.
+    pub fn elide_large_resource_string(self, limit: usize) -> Self {
+        unsafe { mlirOpPrintingFlagsElideLargeResourceString(self.0, limit as isize) }
+
+        self
+    }
+
     /// Enables debug info.
     pub fn enable_debug_info(self, enabled: bool, pretty_form: bool) -> Self {
         unsafe { mlirOpPrintingFlagsEnableDebugInfo(self.0, enabled, pretty_form) }
@@ -35,9 +44,36 @@ impl OperationPrintingFlags {
         self
     }
 
+    /// Prints name locations as prefixes of value names.
+    pub fn print_name_location_as_prefix(self) -> Self {
+        unsafe { mlirOpPrintingFlagsPrintNameLocAsPrefix(self.0) }
+
+        self
+    }
+
     /// Uses local scope.
     pub fn use_local_scope(self) -> Self {
         unsafe { mlirOpPrintingFlagsUseLocalScope(self.0) }
+
+        self
+    }
+
+    /// Assumes operations to be verified.
+    ///
+    /// # Safety
+    ///
+    /// Operations printed with the flags must pass verification. This includes
+    /// IR that pass managers print with the flags, such as IR after failed
+    /// passes, which often fails verification.
+    pub unsafe fn assume_verified(self) -> Self {
+        unsafe { mlirOpPrintingFlagsAssumeVerified(self.0) }
+
+        self
+    }
+
+    /// Skips regions.
+    pub fn skip_regions(self) -> Self {
+        unsafe { mlirOpPrintingFlagsSkipRegions(self.0) }
 
         self
     }

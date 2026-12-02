@@ -1,5 +1,8 @@
 //! `func` dialect.
 
+mod function;
+
+pub use self::function::Function;
 use crate::{
     Context,
     ir::{
