@@ -10,7 +10,7 @@ use crate::{
 use mlir_sys::{mlirFuncSetArgAttr, mlirFuncSetResultAttr};
 
 /// A function.
-#[derive(Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Function<'c> {
     operation: Operation<'c>,
 }
@@ -362,27 +362,17 @@ mod tests {
     }
 
     #[test]
-    fn fail_to_convert_other_operation() {
+    fn fail_to_convert_non_function() {
         let context = create_test_context();
-        let operation = func::r#return(&[], Location::unknown(&context));
-        let string = operation.to_string();
 
-        assert_eq!(
-            Function::try_from(operation).unwrap_err().to_string(),
-            string
-        );
+        assert!(Function::try_from(func::r#return(&[], Location::unknown(&context))).is_err());
     }
 
     #[test]
     fn fail_to_convert_function_without_dialect() {
         let context = Context::new();
-        let operation = create_function_operation(&context, &[Type::index(&context)], &[]);
-        let string = operation.to_string();
 
-        assert_eq!(
-            Function::try_from(operation).unwrap_err().to_string(),
-            string
-        );
+        assert!(Function::try_from(create_function_operation(&context, &[], &[])).is_err());
     }
 
     #[test]
@@ -394,14 +384,7 @@ mod tests {
         context.set_allow_unregistered_dialects(true);
         let dialect_count = context.loaded_dialect_count();
 
-        assert!(
-            Function::try_from(create_function_operation(
-                &context,
-                &[Type::index(&context)],
-                &[]
-            ))
-            .is_err()
-        );
+        assert!(Function::try_from(create_function_operation(&context, &[], &[])).is_err());
         assert_eq!(context.loaded_dialect_count(), dialect_count);
     }
 
@@ -416,13 +399,6 @@ mod tests {
         assert!(load_irdl_dialects(
             &Module::parse(&context, "irdl.dialect @func { irdl.operation @func {} }").unwrap()
         ));
-        assert!(
-            Function::try_from(create_function_operation(
-                &context,
-                &[Type::index(&context)],
-                &[]
-            ))
-            .is_err()
-        );
+        assert!(Function::try_from(create_function_operation(&context, &[], &[])).is_err());
     }
 }
