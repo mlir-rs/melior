@@ -33,3 +33,17 @@ macro_rules! type_traits {
         }
     };
 }
+
+macro_rules! float_type {
+    ($name:ident, $is_type:ident, $string:literal, $get_name:ident, $get_type_id:ident) => {
+        #[doc = concat!(" A ", $string, " type.")]
+        #[derive(Clone, Copy, Debug, Hash)]
+        pub struct $name<'c> {
+            r#type: Type<'c>,
+        }
+
+        type_traits!($name, $is_type, $string);
+
+        class_functions!($name, concat!($string, " type"), $get_name, $get_type_id);
+    };
+}
