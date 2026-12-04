@@ -24,10 +24,7 @@ mod tests {
     fn static_type_id() {
         let context = Context::new();
 
-        assert_eq!(
-            Float64Type::try_from(Type::float64(&context)).unwrap().id(),
-            Float64Type::static_type_id()
-        );
+        assert_eq!(Type::float64(&context).id(), Float64Type::static_type_id());
         assert_ne!(Type::float32(&context).id(), Float64Type::static_type_id());
     }
 

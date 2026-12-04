@@ -31,10 +31,7 @@ mod tests {
     fn static_type_id() {
         let context = Context::new();
 
-        assert_eq!(
-            NoneType::try_from(Type::none(&context)).unwrap().id(),
-            NoneType::static_type_id()
-        );
+        assert_eq!(Type::none(&context).id(), NoneType::static_type_id());
         assert_ne!(Type::index(&context).id(), NoneType::static_type_id());
     }
 

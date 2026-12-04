@@ -32,9 +32,7 @@ mod tests {
         let context = Context::new();
 
         assert_eq!(
-            VectorType::try_from(Type::vector(&[4], Type::float32(&context)))
-                .unwrap()
-                .id(),
+            Type::vector(&[4], Type::float32(&context)).id(),
             VectorType::static_type_id()
         );
         assert_ne!(
@@ -54,13 +52,6 @@ mod tests {
     fn try_from_rejects_another_kind() {
         let context = Context::new();
 
-        assert!(
-            VectorType::try_from(Type::from(RankedTensorType::new(
-                &[4],
-                Type::float32(&context),
-                None
-            )))
-            .is_err()
-        );
+        assert!(VectorType::try_from(Type::parse(&context, "tensor<4xf32>").unwrap()).is_err());
     }
 }

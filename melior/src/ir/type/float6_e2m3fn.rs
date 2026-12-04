@@ -25,9 +25,7 @@ mod tests {
         let context = Context::new();
 
         assert_eq!(
-            Float6E2m3fnType::try_from(Type::float6_e2m3fn(&context))
-                .unwrap()
-                .id(),
+            Type::float6_e2m3fn(&context).id(),
             Float6E2m3fnType::static_type_id()
         );
         assert_ne!(
