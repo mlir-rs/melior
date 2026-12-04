@@ -25,7 +25,7 @@ macro_rules! from_borrowed_subtypes {
 }
 
 macro_rules! class_functions {
-    ($name:ident, $string:literal, $get_name:ident, $get_type_id:ident) => {
+    ($name:ident, $string:expr, $get_name:ident, $get_type_id:ident) => {
         impl $name<'_> {
             #[doc = concat!(" Returns a name of ", $string, "s.")]
             pub fn name() -> crate::StringRef<'static> {

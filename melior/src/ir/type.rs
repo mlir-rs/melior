@@ -2,32 +2,70 @@
 
 #[macro_use]
 mod r#macro;
+mod bfloat16;
 mod complex;
+mod float16;
+mod float32;
+mod float4_e2m1fn;
+mod float64;
+mod float6_e2m3fn;
+mod float6_e3m2fn;
+mod float8_e3m4;
+mod float8_e4m3;
+mod float8_e4m3b11fnuz;
+mod float8_e4m3fn;
+mod float8_e4m3fnuz;
+mod float8_e5m2;
+mod float8_e5m2fnuz;
+mod float8_e8m0fnu;
 mod function;
 pub mod id;
+mod index;
 mod integer;
 mod mem_ref;
+mod none;
 mod opaque;
 mod ranked_tensor;
 mod shaped_type_like;
+mod tf32;
 mod tuple;
 mod type_like;
 mod unranked_mem_ref;
 mod unranked_tensor;
+mod vector;
 
 pub use self::{
+    bfloat16::Bfloat16Type,
     complex::ComplexType,
+    float4_e2m1fn::Float4E2m1fnType,
+    float6_e2m3fn::Float6E2m3fnType,
+    float6_e3m2fn::Float6E3m2fnType,
+    float8_e3m4::Float8E3m4Type,
+    float8_e4m3::Float8E4m3Type,
+    float8_e4m3b11fnuz::Float8E4m3b11fnuzType,
+    float8_e4m3fn::Float8E4m3fnType,
+    float8_e4m3fnuz::Float8E4m3fnuzType,
+    float8_e5m2::Float8E5m2Type,
+    float8_e5m2fnuz::Float8E5m2fnuzType,
+    float8_e8m0fnu::Float8E8m0fnuType,
+    float16::Float16Type,
+    float32::Float32Type,
+    float64::Float64Type,
     function::FunctionType,
     id::TypeId,
+    index::IndexType,
     integer::IntegerType,
     mem_ref::MemRefType,
+    none::NoneType,
     opaque::OpaqueType,
     ranked_tensor::RankedTensorType,
     shaped_type_like::{DimSize, ShapedTypeLike},
+    tf32::Tf32Type,
     tuple::TupleType,
     type_like::TypeLike,
     unranked_mem_ref::UnrankedMemRefType,
     unranked_tensor::UnrankedTensorType,
+    vector::VectorType,
 };
 use super::Location;
 use crate::{Error, context::Context, string_ref::StringRef, utility::print_callback};
@@ -332,15 +370,34 @@ impl core::hash::Hash for Type<'_> {
 
 from_subtypes!(
     Type,
+    Bfloat16Type,
     ComplexType,
+    Float4E2m1fnType,
+    Float6E2m3fnType,
+    Float6E3m2fnType,
+    Float8E3m4Type,
+    Float8E4m3Type,
+    Float8E4m3b11fnuzType,
+    Float8E4m3fnType,
+    Float8E4m3fnuzType,
+    Float8E5m2Type,
+    Float8E5m2fnuzType,
+    Float8E8m0fnuType,
+    Float16Type,
+    Float32Type,
+    Float64Type,
     FunctionType,
+    IndexType,
     IntegerType,
     MemRefType,
+    NoneType,
     OpaqueType,
     RankedTensorType,
+    Tf32Type,
     TupleType,
     UnrankedMemRefType,
-    UnrankedTensorType
+    UnrankedTensorType,
+    VectorType
 );
 
 #[cfg(test)]
