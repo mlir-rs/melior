@@ -1,5 +1,15 @@
 //! LLVM types
 
+mod array;
+mod function;
+mod pointer;
+mod r#struct;
+mod void;
+
+pub use self::{
+    array::ArrayType, function::FunctionType, pointer::PointerType, r#struct::StructType,
+    void::VoidType,
+};
 use crate::{
     context::Context,
     ir::{Type, TypeLike},

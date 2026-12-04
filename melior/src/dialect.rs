@@ -1,14 +1,24 @@
 //! Dialect handles, instances, and registry.
 
+#[macro_use]
+mod r#macro;
+pub mod amdgpu;
 pub mod arith;
 pub mod cf;
+pub mod emitc;
 pub mod func;
+pub mod gpu;
 mod handle;
 pub mod index;
 pub mod llvm;
 pub mod memref;
+pub mod nvgpu;
+pub mod pdl;
+pub mod quant;
 mod registry;
 pub mod scf;
+pub mod smt;
+pub mod transform;
 
 pub use self::{handle::DialectHandle, registry::DialectRegistry};
 use crate::{

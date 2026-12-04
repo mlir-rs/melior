@@ -1,13 +1,5 @@
 macro_rules! type_traits {
     ($name: ident, $is_type: ident, $string: expr) => {
-        impl<'c> $name<'c> {
-            unsafe fn from_raw(raw: MlirType) -> Self {
-                Self {
-                    r#type: unsafe { Type::from_raw(raw) },
-                }
-            }
-        }
-
         impl<'c> TryFrom<crate::ir::r#type::Type<'c>> for $name<'c> {
             type Error = crate::Error;
 
@@ -20,17 +12,7 @@ macro_rules! type_traits {
             }
         }
 
-        impl<'c> crate::ir::r#type::TypeLike<'c> for $name<'c> {
-            fn to_raw(&self) -> mlir_sys::MlirType {
-                self.r#type.to_raw()
-            }
-        }
-
-        impl<'c> core::fmt::Display for $name<'c> {
-            fn fmt(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                core::fmt::Display::fmt(&self.r#type, formatter)
-            }
-        }
+        type_traits_without_try_from!($name);
     };
 }
 
