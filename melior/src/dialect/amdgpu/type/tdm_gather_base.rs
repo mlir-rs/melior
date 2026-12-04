@@ -33,11 +33,9 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            TdmGatherBaseType::try_from(
-                Type::parse(&context, "!amdgpu.tdm_gather_base<i32, i16>").unwrap()
-            )
-            .unwrap()
-            .id(),
+            Type::parse(&context, "!amdgpu.tdm_gather_base<i32, i16>")
+                .unwrap()
+                .id(),
             TdmGatherBaseType::static_type_id()
         );
         assert_ne!(

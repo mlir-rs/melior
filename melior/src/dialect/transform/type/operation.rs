@@ -28,7 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            OperationType::try_from(Type::parse(&context, "!transform.op<\"func.func\">").unwrap())
+            Type::parse(&context, "!transform.op<\"func.func\">")
                 .unwrap()
                 .id(),
             OperationType::static_type_id()

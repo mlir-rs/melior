@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            AnyParamType::try_from(Type::parse(&context, "!transform.any_param").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!transform.any_param").unwrap().id(),
             AnyParamType::static_type_id()
         );
         assert_ne!(

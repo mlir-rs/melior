@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            ArrayType::try_from(Type::parse(&context, "!emitc.array<2xi32>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!emitc.array<2xi32>").unwrap().id(),
             ArrayType::static_type_id()
         );
         assert_ne!(

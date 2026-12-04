@@ -31,12 +31,9 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            UniformQuantizedSubChannelType::try_from(
-                Type::parse(
-                    &context,
-                    "!quant.uniform<i8:f32:{0:1, 1:2}, {{2.0:10, 3.0:20}, {4.0:30, 5.0:40}}>"
-                )
-                .unwrap()
+            Type::parse(
+                &context,
+                "!quant.uniform<i8:f32:{0:1, 1:2}, {{2.0:10, 3.0:20}, {4.0:30, 5.0:40}}>"
             )
             .unwrap()
             .id(),

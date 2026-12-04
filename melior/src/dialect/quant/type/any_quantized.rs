@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            AnyQuantizedType::try_from(Type::parse(&context, "!quant.any<i8:f32>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!quant.any<i8:f32>").unwrap().id(),
             AnyQuantizedType::static_type_id()
         );
         assert_ne!(

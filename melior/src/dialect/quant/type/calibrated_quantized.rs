@@ -31,11 +31,9 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            CalibratedQuantizedType::try_from(
-                Type::parse(&context, "!quant.calibrated<f32<-1.0:1.0>>").unwrap()
-            )
-            .unwrap()
-            .id(),
+            Type::parse(&context, "!quant.calibrated<f32<-1.0:1.0>>")
+                .unwrap()
+                .id(),
             CalibratedQuantizedType::static_type_id()
         );
         assert_ne!(

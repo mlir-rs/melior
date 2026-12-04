@@ -33,7 +33,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            TdmDescriptorType::try_from(Type::parse(&context, "!amdgpu.tdm_descriptor").unwrap())
+            Type::parse(&context, "!amdgpu.tdm_descriptor")
                 .unwrap()
                 .id(),
             TdmDescriptorType::static_type_id()

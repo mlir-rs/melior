@@ -29,9 +29,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            RangeType::try_from(Type::parse(&context, "!pdl.range<value>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!pdl.range<value>").unwrap().id(),
             RangeType::static_type_id()
         );
         assert_ne!(

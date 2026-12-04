@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            BitVectorType::try_from(Type::parse(&context, "!smt.bv<32>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!smt.bv<32>").unwrap().id(),
             BitVectorType::static_type_id()
         );
         assert_ne!(

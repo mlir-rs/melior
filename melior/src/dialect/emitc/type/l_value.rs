@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            LValueType::try_from(Type::parse(&context, "!emitc.lvalue<i32>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!emitc.lvalue<i32>").unwrap().id(),
             LValueType::static_type_id()
         );
         assert_ne!(

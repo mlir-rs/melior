@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            PtrDiffTType::try_from(Type::parse(&context, "!emitc.ptrdiff_t").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!emitc.ptrdiff_t").unwrap().id(),
             PtrDiffTType::static_type_id()
         );
         assert_ne!(

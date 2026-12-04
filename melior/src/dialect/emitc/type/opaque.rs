@@ -28,7 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            OpaqueType::try_from(Type::parse(&context, "!emitc.opaque<\"char\">").unwrap())
+            Type::parse(&context, "!emitc.opaque<\"char\">")
                 .unwrap()
                 .id(),
             OpaqueType::static_type_id()

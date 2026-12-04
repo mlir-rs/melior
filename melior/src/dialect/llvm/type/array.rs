@@ -29,9 +29,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            ArrayType::try_from(Type::parse(&context, "!llvm.array<4 x i32>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!llvm.array<4 x i32>").unwrap().id(),
             ArrayType::static_type_id()
         );
         assert_ne!(

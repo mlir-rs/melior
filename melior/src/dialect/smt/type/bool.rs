@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            BoolType::try_from(Type::parse(&context, "!smt.bool").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!smt.bool").unwrap().id(),
             BoolType::static_type_id()
         );
         assert_ne!(

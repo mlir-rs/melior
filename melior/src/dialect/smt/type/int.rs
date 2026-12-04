@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            IntType::try_from(Type::parse(&context, "!smt.int").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!smt.int").unwrap().id(),
             IntType::static_type_id()
         );
         assert_ne!(

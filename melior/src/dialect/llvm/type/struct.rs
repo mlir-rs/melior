@@ -29,9 +29,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            StructType::try_from(Type::parse(&context, "!llvm.struct<(i32)>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!llvm.struct<(i32)>").unwrap().id(),
             StructType::static_type_id()
         );
         assert_ne!(

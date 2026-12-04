@@ -28,11 +28,9 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            UniformQuantizedType::try_from(
-                Type::parse(&context, "!quant.uniform<i8:f32, 1.0>").unwrap()
-            )
-            .unwrap()
-            .id(),
+            Type::parse(&context, "!quant.uniform<i8:f32, 1.0>")
+                .unwrap()
+                .id(),
             UniformQuantizedType::static_type_id()
         );
         assert_ne!(

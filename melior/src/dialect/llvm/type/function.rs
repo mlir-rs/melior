@@ -29,9 +29,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            FunctionType::try_from(Type::parse(&context, "!llvm.func<i8 (i32)>").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!llvm.func<i8 (i32)>").unwrap().id(),
             FunctionType::static_type_id()
         );
         assert_ne!(

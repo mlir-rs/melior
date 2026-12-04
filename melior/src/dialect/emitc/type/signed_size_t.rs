@@ -28,9 +28,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            SignedSizeTType::try_from(Type::parse(&context, "!emitc.ssize_t").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!emitc.ssize_t").unwrap().id(),
             SignedSizeTType::static_type_id()
         );
         assert_ne!(

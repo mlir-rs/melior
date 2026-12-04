@@ -29,9 +29,7 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            AttributeType::try_from(Type::parse(&context, "!pdl.attribute").unwrap())
-                .unwrap()
-                .id(),
+            Type::parse(&context, "!pdl.attribute").unwrap().id(),
             AttributeType::static_type_id()
         );
         assert_ne!(
