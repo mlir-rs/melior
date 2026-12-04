@@ -25,16 +25,45 @@ macro_rules! from_borrowed_subtypes {
 }
 
 macro_rules! class_functions {
-    ($name:ident, $string:expr, $get_name:ident, $get_type_id:ident) => {
+    ($name:ident, $string:expr, $get_name:ident) => {
         impl $name<'_> {
             #[doc = concat!(" Returns a name of ", $string, "s.")]
             pub fn name() -> crate::StringRef<'static> {
                 unsafe { crate::StringRef::from_raw(mlir_sys::$get_name()) }
             }
+        }
+    };
+    ($name:ident, $string:expr, $get_name:ident, $get_type_id:ident) => {
+        class_functions!($name, $string, $get_name);
 
+        impl $name<'_> {
             #[doc = concat!(" Returns a type ID of ", $string, "s.")]
             pub fn static_type_id() -> crate::ir::r#type::TypeId<'static> {
                 unsafe { crate::ir::r#type::TypeId::from_raw(mlir_sys::$get_type_id()) }
+            }
+        }
+    };
+}
+
+macro_rules! type_traits_without_try_from {
+    ($name:ident) => {
+        impl<'c> $name<'c> {
+            unsafe fn from_raw(raw: MlirType) -> Self {
+                Self {
+                    r#type: unsafe { Type::from_raw(raw) },
+                }
+            }
+        }
+
+        impl<'c> crate::ir::r#type::TypeLike<'c> for $name<'c> {
+            fn to_raw(&self) -> mlir_sys::MlirType {
+                self.r#type.to_raw()
+            }
+        }
+
+        impl<'c> core::fmt::Display for $name<'c> {
+            fn fmt(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
+                core::fmt::Display::fmt(&self.r#type, formatter)
             }
         }
     };
