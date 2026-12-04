@@ -32,6 +32,8 @@ pub fn generate(
         let function_name = create_function_name("register", &pass_name, name.span());
         let document = format!(" Registers a `{pass_name}` pass.");
 
+        // TODO Make pass registration thread-safe when MLIR synchronizes its
+        // pass registry.
         stream.extend(TokenStream::from(quote! {
             #[doc = #document]
             pub fn #function_name() {
@@ -44,7 +46,8 @@ pub fn generate(
         Ident::new(&format!("mlirRegister{prefix}Passes"), Span::call_site());
     let document = format!(" Registers all `{prefix}` passes.");
 
-    // TODO Make pass registration thread-safe.
+    // TODO Make pass registration thread-safe when MLIR synchronizes its pass
+    // registry.
     stream.extend(TokenStream::from(quote! {
         #[doc = #document]
         pub fn register_passes() {
