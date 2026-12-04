@@ -40,6 +40,18 @@ pub fn generate(
         }));
     }
 
+    let foreign_function_name =
+        Ident::new(&format!("mlirRegister{prefix}Passes"), Span::call_site());
+    let document = format!(" Registers all `{prefix}` passes.");
+
+    // TODO Make pass registration thread-safe.
+    stream.extend(TokenStream::from(quote! {
+        #[doc = #document]
+        pub fn register_passes() {
+            unsafe { mlir_sys::#foreign_function_name() }
+        }
+    }));
+
     Ok(stream)
 }
 
