@@ -23,7 +23,7 @@ class_functions!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Context;
+    use crate::test::create_test_context;
 
     #[test]
     fn name() {
@@ -35,7 +35,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(
             DenseResourceElementsAttribute::try_from(
@@ -47,7 +47,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_dense_i32_resource_elements() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(
             DenseResourceElementsAttribute::try_from(
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(
             DenseResourceElementsAttribute::try_from(

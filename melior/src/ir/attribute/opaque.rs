@@ -20,7 +20,7 @@ class_functions!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Context;
+    use crate::test::create_test_context;
 
     #[test]
     fn name() {
@@ -29,7 +29,7 @@ mod tests {
 
     #[test]
     fn static_type_id() {
-        let context = Context::new();
+        let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
 
         assert_eq!(
@@ -46,7 +46,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = Context::new();
+        let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
 
         assert!(
@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(OpaqueAttribute::try_from(Attribute::parse(&context, "\"bar\"").unwrap()).is_err());
     }

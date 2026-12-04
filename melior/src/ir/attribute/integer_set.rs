@@ -20,7 +20,7 @@ class_functions!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Context;
+    use crate::test::create_test_context;
 
     #[test]
     fn name() {
@@ -32,7 +32,7 @@ mod tests {
 
     #[test]
     fn static_type_id() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert_eq!(
             Attribute::parse(&context, "affine_set<(d0) : (d0 >= 0)>")
@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn try_from_accepts_its_own_kind() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(
             IntegerSetAttribute::try_from(
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn try_from_rejects_another_kind() {
-        let context = Context::new();
+        let context = create_test_context();
 
         assert!(
             IntegerSetAttribute::try_from(
