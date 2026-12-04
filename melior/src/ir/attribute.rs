@@ -2,6 +2,7 @@
 
 #[macro_use]
 mod r#macro;
+mod affine_map;
 mod array;
 mod attribute_like;
 mod bool;
@@ -13,25 +14,34 @@ mod dense_i16_array;
 mod dense_i32_array;
 mod dense_i64_array;
 mod dense_i8_array;
+mod dense_resource_elements;
 mod dictionary;
 mod distinct;
 mod flat_symbol_ref;
 mod float;
 mod integer;
+mod integer_set;
+mod opaque;
+mod sparse_elements;
 mod strided_layout;
 mod string;
 mod symbol_ref;
 mod r#type;
+mod unit;
 
 pub use self::{
-    array::ArrayAttribute, attribute_like::AttributeLike, bool::BoolAttribute,
-    dense_bool_array::DenseBoolArrayAttribute, dense_elements::DenseElementsAttribute,
-    dense_f32_array::DenseF32ArrayAttribute, dense_f64_array::DenseF64ArrayAttribute,
-    dense_i8_array::DenseI8ArrayAttribute, dense_i16_array::DenseI16ArrayAttribute,
-    dense_i32_array::DenseI32ArrayAttribute, dense_i64_array::DenseI64ArrayAttribute,
-    dictionary::DictionaryAttribute, flat_symbol_ref::FlatSymbolRefAttribute,
-    float::FloatAttribute, integer::IntegerAttribute, strided_layout::StridedLayoutAttribute,
+    affine_map::AffineMapAttribute, array::ArrayAttribute, attribute_like::AttributeLike,
+    bool::BoolAttribute, dense_bool_array::DenseBoolArrayAttribute,
+    dense_elements::DenseElementsAttribute, dense_f32_array::DenseF32ArrayAttribute,
+    dense_f64_array::DenseF64ArrayAttribute, dense_i8_array::DenseI8ArrayAttribute,
+    dense_i16_array::DenseI16ArrayAttribute, dense_i32_array::DenseI32ArrayAttribute,
+    dense_i64_array::DenseI64ArrayAttribute,
+    dense_resource_elements::DenseResourceElementsAttribute, dictionary::DictionaryAttribute,
+    flat_symbol_ref::FlatSymbolRefAttribute, float::FloatAttribute, integer::IntegerAttribute,
+    integer_set::IntegerSetAttribute, opaque::OpaqueAttribute,
+    sparse_elements::SparseElementsAttribute, strided_layout::StridedLayoutAttribute,
     string::StringAttribute, symbol_ref::SymbolRefAttribute, r#type::TypeAttribute,
+    unit::UnitAttribute,
 };
 use crate::{context::Context, string_ref::StringRef, utility::print_callback};
 use core::{
@@ -149,6 +159,7 @@ impl core::hash::Hash for Attribute<'_> {
 
 from_subtypes!(
     Attribute,
+    AffineMapAttribute,
     ArrayAttribute,
     BoolAttribute,
     DenseBoolArrayAttribute,
@@ -159,14 +170,19 @@ from_subtypes!(
     DenseI16ArrayAttribute,
     DenseI32ArrayAttribute,
     DenseI64ArrayAttribute,
+    DenseResourceElementsAttribute,
     DictionaryAttribute,
     FlatSymbolRefAttribute,
     FloatAttribute,
     IntegerAttribute,
+    IntegerSetAttribute,
+    OpaqueAttribute,
+    SparseElementsAttribute,
     StringAttribute,
     StridedLayoutAttribute,
     SymbolRefAttribute,
     TypeAttribute,
+    UnitAttribute,
     DistinctAttribute,
 );
 

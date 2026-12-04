@@ -1,0 +1,61 @@
+use crate::{
+    Error,
+    ir::{Attribute, AttributeLike},
+};
+use mlir_sys::MlirAttribute;
+
+dialect_attribute!(
+    /// An LLVM metadata function attribute.
+    MdFuncAttribute,
+    mlirLLVMAttrIsAMDFuncAttr,
+    "LLVM metadata function",
+    _,
+    // spell-checker: disable-next-line
+    mlirLLVMMDFuncAttrGetTypeID
+);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test::create_test_context;
+
+    #[test]
+    fn static_type_id() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::parse(&context, "#llvm.md_func<@foo>")
+                .unwrap()
+                .type_id(),
+            MdFuncAttribute::static_type_id()
+        );
+        assert_ne!(
+            Attribute::parse(&context, "#llvm.md_string<\"foo\">")
+                .unwrap()
+                .type_id(),
+            MdFuncAttribute::static_type_id()
+        );
+    }
+
+    #[test]
+    fn try_from_accepts_its_own_kind() {
+        let context = create_test_context();
+
+        assert!(
+            MdFuncAttribute::try_from(Attribute::parse(&context, "#llvm.md_func<@foo>").unwrap())
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn try_from_rejects_another_kind() {
+        let context = create_test_context();
+
+        assert!(
+            MdFuncAttribute::try_from(
+                Attribute::parse(&context, "#llvm.md_string<\"foo\">").unwrap()
+            )
+            .is_err()
+        );
+    }
+}

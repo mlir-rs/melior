@@ -25,12 +25,14 @@ macro_rules! from_borrowed_subtypes {
 }
 
 macro_rules! class_functions {
-    ($name:ident, $string:expr, $get_name:ident $(, $get_type_id:ident)?) => {
+    ($name:ident, $string:expr, $($get_name:ident)? $(_)? $(, $get_type_id:ident)?) => {
         impl $name<'_> {
-            #[doc = concat!(" Returns a name of ", $string, "s.")]
-            pub fn name() -> crate::StringRef<'static> {
-                unsafe { crate::StringRef::from_raw(mlir_sys::$get_name()) }
-            }
+            $(
+                #[doc = concat!(" Returns a name of ", $string, "s.")]
+                pub fn name() -> crate::StringRef<'static> {
+                    unsafe { crate::StringRef::from_raw(mlir_sys::$get_name()) }
+                }
+            )?
 
             $(
                 #[doc = concat!(" Returns a type ID of ", $string, "s.")]
@@ -61,6 +63,37 @@ macro_rules! type_traits_without_try_from {
         impl<'c> core::fmt::Display for $name<'c> {
             fn fmt(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
                 core::fmt::Display::fmt(&self.r#type, formatter)
+            }
+        }
+    };
+}
+
+macro_rules! attribute_traits_without_try_from {
+    ($name: ident) => {
+        impl<'c> $name<'c> {
+            #[allow(unused)]
+            unsafe fn from_raw(raw: MlirAttribute) -> Self {
+                Self {
+                    attribute: unsafe { Attribute::from_raw(raw) },
+                }
+            }
+        }
+
+        impl<'c> crate::ir::attribute::AttributeLike<'c> for $name<'c> {
+            fn to_raw(&self) -> mlir_sys::MlirAttribute {
+                self.attribute.to_raw()
+            }
+        }
+
+        impl<'c> core::fmt::Display for $name<'c> {
+            fn fmt(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
+                core::fmt::Display::fmt(&self.attribute, formatter)
+            }
+        }
+
+        impl<'c> core::fmt::Debug for $name<'c> {
+            fn fmt(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
+                core::fmt::Display::fmt(self, formatter)
             }
         }
     };

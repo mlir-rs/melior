@@ -47,6 +47,7 @@ pub trait AttributeLike<'c> {
         mlirAttributeIsADenseI64Array,
         mlirAttributeIsADenseI8Array,
         mlirAttributeIsADenseIntElements,
+        mlirAttributeIsADenseResourceElements,
         mlirAttributeIsADictionary,
         mlirAttributeIsAElements,
         mlirAttributeIsAFlatSymbolRef,

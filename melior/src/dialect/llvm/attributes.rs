@@ -1,5 +1,14 @@
 //! LLVM attributes.
 
+mod md_constant;
+mod md_func;
+mod md_node;
+mod md_string;
+
+pub use self::{
+    md_constant::MdConstantAttribute, md_func::MdFuncAttribute, md_node::MdNodeAttribute,
+    md_string::MdStringAttribute,
+};
 use crate::{Context, ir::Attribute};
 
 /// An LLVM linkage.
