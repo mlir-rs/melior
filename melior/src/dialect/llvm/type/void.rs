@@ -73,6 +73,14 @@ mod tests {
     }
 
     #[test]
+    fn try_from_rejects_unregistered_type() {
+        let context = Context::new();
+        context.set_allow_unregistered_dialects(true);
+
+        assert!(VoidType::try_from(Type::parse(&context, "!llvm.void").unwrap()).is_err());
+    }
+
+    #[test]
     fn try_from_rejects_irdl_type() {
         let registry = DialectRegistry::new();
         unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
