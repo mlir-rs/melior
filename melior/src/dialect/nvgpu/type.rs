@@ -1,4 +1,4 @@
-//! `nvgpu` types.
+//! NVGPU types.
 
 mod tensor_map_descriptor;
 

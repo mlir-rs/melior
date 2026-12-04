@@ -1,4 +1,4 @@
-//! `smt` types.
+//! SMT types.
 
 mod bit_vector;
 mod bool;

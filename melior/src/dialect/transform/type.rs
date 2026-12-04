@@ -1,4 +1,4 @@
-//! `transform` types.
+//! Transform types.
 
 mod any_op;
 mod any_param;

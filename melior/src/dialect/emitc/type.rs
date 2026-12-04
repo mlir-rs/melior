@@ -1,4 +1,4 @@
-//! `emitc` types.
+//! EmitC types.
 
 mod array;
 mod l_value;

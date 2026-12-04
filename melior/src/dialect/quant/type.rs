@@ -1,4 +1,4 @@
-//! `quant` types.
+//! Quant types.
 
 mod any_quantized;
 mod calibrated_quantized;

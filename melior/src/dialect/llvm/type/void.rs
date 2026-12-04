@@ -2,7 +2,7 @@ use crate::{
     Error,
     ir::{Type, TypeLike},
 };
-use mlir_sys::{MlirType, mlirLLVMVoidTypeGet, mlirTypeGetContext};
+use mlir_sys::MlirType;
 
 /// An LLVM void type.
 #[derive(Clone, Copy, Debug, Hash)]
@@ -15,13 +15,11 @@ impl<'c> TryFrom<Type<'c>> for VoidType<'c> {
 
     fn try_from(r#type: Type<'c>) -> Result<Self, Self::Error> {
         let dialect = r#type.dialect();
+        let context = r#type.context();
 
         if dialect.namespace() == Ok("llvm")
             && !dialect.is_extensible()
-            && r#type
-                == unsafe {
-                    Type::from_raw(mlirLLVMVoidTypeGet(mlirTypeGetContext(r#type.to_raw())))
-                }
+            && r#type == super::void(unsafe { context.to_ref() })
         {
             Ok(unsafe { Self::from_raw(r#type.to_raw()) })
         } else {

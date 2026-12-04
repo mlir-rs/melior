@@ -1,4 +1,4 @@
-//! `gpu` types.
+//! GPU types.
 
 mod async_token;
 

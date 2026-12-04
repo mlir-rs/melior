@@ -1,4 +1,4 @@
-//! `pdl` types.
+//! PDL types.
 
 mod attribute;
 mod operation;

@@ -1,4 +1,4 @@
-//! `amdgpu` types.
+//! AMDGPU types.
 
 mod tdm_base;
 mod tdm_descriptor;
