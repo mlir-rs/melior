@@ -10,7 +10,7 @@ dialect_attribute!(
     // spell-checker: disable-next-line
     mlirAttributeIsAGPUObjectAttr,
     "GPU object",
-    mlirGPUObjectAttrGetName
+    name = mlirGPUObjectAttrGetName
 );
 
 #[cfg(test)]

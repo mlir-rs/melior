@@ -9,7 +9,7 @@ dialect_attribute!(
     EncodingAttribute,
     mlirAttributeIsASparseTensorEncodingAttr,
     "sparse tensor encoding",
-    mlirSparseTensorEncodingAttrGetName
+    name = mlirSparseTensorEncodingAttrGetName
 );
 
 #[cfg(test)]

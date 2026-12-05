@@ -13,8 +13,8 @@ attribute_traits!(IntegerSetAttribute, is_integer_set, "integer set");
 class_functions!(
     IntegerSetAttribute,
     "integer set attribute",
-    mlirIntegerSetAttrGetName,
-    mlirIntegerSetAttrGetTypeID
+    name = mlirIntegerSetAttrGetName,
+    type_id = mlirIntegerSetAttrGetTypeID
 );
 
 #[cfg(test)]

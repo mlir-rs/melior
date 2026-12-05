@@ -9,9 +9,8 @@ dialect_attribute!(
     MdNodeAttribute,
     mlirLLVMAttrIsAMDNodeAttr,
     "LLVM metadata node",
-    _,
     // spell-checker: disable-next-line
-    mlirLLVMMDNodeAttrGetTypeID
+    type_id = mlirLLVMMDNodeAttrGetTypeID
 );
 
 #[cfg(test)]

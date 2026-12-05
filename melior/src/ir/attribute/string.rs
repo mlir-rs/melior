@@ -44,8 +44,8 @@ attribute_traits!(StringAttribute, is_string, "string");
 class_functions!(
     StringAttribute,
     "string attribute",
-    mlirStringAttrGetName,
-    mlirStringAttrGetTypeID
+    name = mlirStringAttrGetName,
+    type_id = mlirStringAttrGetTypeID
 );
 
 #[cfg(test)]

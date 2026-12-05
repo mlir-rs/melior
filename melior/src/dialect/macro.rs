@@ -4,9 +4,7 @@ macro_rules! dialect_type {
         $name:ident,
         $is_type:ident,
         $string:literal,
-        $get_name:ident
-        $(, $get_type_id:ident)?
-        $(,)?
+        $($class_functions:tt)*
     ) => {
         $(#[$attribute])*
         #[derive(Clone, Copy, Debug, Hash)]
@@ -30,12 +28,7 @@ macro_rules! dialect_type {
 
         from_subtypes!(Type, $name);
 
-        class_functions!(
-            $name,
-            concat!($string, " type"),
-            $get_name
-            $(, $get_type_id)?
-        );
+        class_functions!($name, concat!($string, " type"), $($class_functions)*);
     };
 }
 
@@ -45,9 +38,7 @@ macro_rules! dialect_attribute {
         $name:ident,
         $is_type:ident,
         $string:literal,
-        $get_name:tt
-        $(, $get_type_id:ident)?
-        $(,)?
+        $($class_functions:tt)*
     ) => {
         $(#[$attribute])*
         #[derive(Clone, Copy, Hash)]
@@ -71,11 +62,6 @@ macro_rules! dialect_attribute {
 
         from_subtypes!(Attribute, $name);
 
-        class_functions!(
-            $name,
-            concat!($string, " attribute"),
-            $get_name
-            $(, $get_type_id)?
-        );
+        class_functions!($name, concat!($string, " attribute"), $($class_functions)*);
     };
 }

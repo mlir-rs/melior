@@ -13,8 +13,8 @@ attribute_traits!(OpaqueAttribute, is_opaque, "opaque");
 class_functions!(
     OpaqueAttribute,
     "opaque attribute",
-    mlirOpaqueAttrGetName,
-    mlirOpaqueAttrGetTypeID
+    name = mlirOpaqueAttrGetName,
+    type_id = mlirOpaqueAttrGetTypeID
 );
 
 #[cfg(test)]

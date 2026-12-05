@@ -9,8 +9,8 @@ dialect_type!(
     IntType,
     mlirSMTTypeIsAInt,
     "SMT int",
-    mlirSMTIntTypeGetName,
-    mlirSMTIntTypeGetTypeID
+    name = mlirSMTIntTypeGetName,
+    type_id = mlirSMTIntTypeGetTypeID
 );
 
 #[cfg(test)]

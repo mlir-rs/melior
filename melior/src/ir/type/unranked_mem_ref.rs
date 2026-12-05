@@ -59,8 +59,8 @@ type_traits!(UnrankedMemRefType, is_unranked_mem_ref, "unranked mem ref");
 class_functions!(
     UnrankedMemRefType,
     "unranked mem-ref type",
-    mlirUnrankedMemRefTypeGetName,
-    mlirUnrankedMemRefTypeGetTypeID
+    name = mlirUnrankedMemRefTypeGetName,
+    type_id = mlirUnrankedMemRefTypeGetTypeID
 );
 
 #[cfg(test)]

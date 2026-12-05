@@ -13,8 +13,8 @@ attribute_traits!(UnitAttribute, is_unit, "unit");
 class_functions!(
     UnitAttribute,
     "unit attribute",
-    mlirUnitAttrGetName,
-    mlirUnitAttrGetTypeID
+    name = mlirUnitAttrGetName,
+    type_id = mlirUnitAttrGetTypeID
 );
 
 #[cfg(test)]

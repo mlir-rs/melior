@@ -9,9 +9,8 @@ dialect_attribute!(
     MdConstantAttribute,
     mlirLLVMAttrIsAMDConstantAttr,
     "LLVM metadata constant",
-    _,
     // spell-checker: disable-next-line
-    mlirLLVMMDConstantAttrGetTypeID
+    type_id = mlirLLVMMDConstantAttrGetTypeID
 );
 
 #[cfg(test)]

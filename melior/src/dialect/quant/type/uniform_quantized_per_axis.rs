@@ -9,8 +9,8 @@ dialect_type!(
     UniformQuantizedPerAxisType,
     mlirTypeIsAUniformQuantizedPerAxisType,
     "uniform quantized per-axis",
-    mlirUniformQuantizedPerAxisTypeGetName,
-    mlirUniformQuantizedPerAxisTypeGetTypeID
+    name = mlirUniformQuantizedPerAxisTypeGetName,
+    type_id = mlirUniformQuantizedPerAxisTypeGetTypeID
 );
 
 #[cfg(test)]

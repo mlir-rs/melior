@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsALLVMPointerType,
     "LLVM pointer",
-    mlirLLVMPointerTypeGetName,
-    mlirLLVMPointerTypeGetTypeID
+    name = mlirLLVMPointerTypeGetName,
+    type_id = mlirLLVMPointerTypeGetTypeID
 );
 
 #[cfg(test)]

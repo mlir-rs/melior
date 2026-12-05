@@ -13,8 +13,8 @@ attribute_traits!(AffineMapAttribute, is_affine_map, "affine map");
 class_functions!(
     AffineMapAttribute,
     "affine map attribute",
-    mlirAffineMapAttrGetName,
-    mlirAffineMapAttrGetTypeID
+    name = mlirAffineMapAttrGetName,
+    type_id = mlirAffineMapAttrGetTypeID
 );
 
 #[cfg(test)]

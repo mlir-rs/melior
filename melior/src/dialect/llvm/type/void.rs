@@ -32,7 +32,7 @@ type_traits_without_try_from!(VoidType);
 
 from_subtypes!(Type, VoidType);
 
-class_functions!(VoidType, "LLVM void type", mlirLLVMVoidTypeGetName);
+class_functions!(VoidType, "LLVM void type", name = mlirLLVMVoidTypeGetName);
 
 #[cfg(test)]
 mod tests {

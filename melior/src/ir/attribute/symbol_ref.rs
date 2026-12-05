@@ -69,8 +69,8 @@ attribute_traits!(SymbolRefAttribute, is_symbol_ref, "symbol ref");
 class_functions!(
     SymbolRefAttribute,
     "symbol ref attribute",
-    mlirSymbolRefAttrGetName,
-    mlirSymbolRefAttrGetTypeID
+    name = mlirSymbolRefAttrGetName,
+    type_id = mlirSymbolRefAttrGetTypeID
 );
 
 from_subtypes!(SymbolRefAttribute, FlatSymbolRefAttribute);

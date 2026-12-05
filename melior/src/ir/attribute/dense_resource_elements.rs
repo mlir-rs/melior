@@ -17,7 +17,7 @@ attribute_traits!(
 class_functions!(
     DenseResourceElementsAttribute,
     "dense resource elements attribute",
-    mlirDenseResourceElementsAttrGetName
+    name = mlirDenseResourceElementsAttrGetName
 );
 
 #[cfg(test)]

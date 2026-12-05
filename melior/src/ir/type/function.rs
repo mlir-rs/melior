@@ -79,8 +79,8 @@ type_traits!(FunctionType, is_function, "function");
 class_functions!(
     FunctionType,
     "function type",
-    mlirFunctionTypeGetName,
-    mlirFunctionTypeGetTypeID
+    name = mlirFunctionTypeGetName,
+    type_id = mlirFunctionTypeGetTypeID
 );
 
 #[cfg(test)]

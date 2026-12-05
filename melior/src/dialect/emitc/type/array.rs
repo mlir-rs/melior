@@ -9,8 +9,8 @@ dialect_type!(
     ArrayType,
     mlirTypeIsAEmitCArrayType,
     "EmitC array",
-    mlirEmitCArrayTypeGetName,
-    mlirEmitCArrayTypeGetTypeID
+    name = mlirEmitCArrayTypeGetName,
+    type_id = mlirEmitCArrayTypeGetTypeID
 );
 
 #[cfg(test)]

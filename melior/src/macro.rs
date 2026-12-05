@@ -25,21 +25,25 @@ macro_rules! from_borrowed_subtypes {
 }
 
 macro_rules! class_functions {
-    ($name:ident, $string:expr, $($get_name:ident)? $(_)? $(, $get_type_id:ident)?) => {
+    ($name:ident, $string:expr, name = $get_name:ident $(, type_id = $get_type_id:ident)? $(,)?) => {
         impl $name<'_> {
-            $(
-                #[doc = concat!(" Returns a name of ", $string, "s.")]
-                pub fn name() -> crate::StringRef<'static> {
-                    unsafe { crate::StringRef::from_raw(mlir_sys::$get_name()) }
-                }
-            )?
+            #[doc = concat!(" Returns a name of ", $string, "s.")]
+            pub fn name() -> crate::StringRef<'static> {
+                unsafe { crate::StringRef::from_raw(mlir_sys::$get_name()) }
+            }
 
-            $(
-                #[doc = concat!(" Returns a type ID of ", $string, "s.")]
-                pub fn static_type_id() -> crate::ir::r#type::TypeId<'static> {
-                    unsafe { crate::ir::r#type::TypeId::from_raw(mlir_sys::$get_type_id()) }
-                }
-            )?
+            $(class_functions!(@type_id $string, $get_type_id);)?
+        }
+    };
+    ($name:ident, $string:expr, type_id = $get_type_id:ident $(,)?) => {
+        impl $name<'_> {
+            class_functions!(@type_id $string, $get_type_id);
+        }
+    };
+    (@type_id $string:expr, $get_type_id:ident) => {
+        #[doc = concat!(" Returns a type ID of ", $string, "s.")]
+        pub fn static_type_id() -> crate::ir::r#type::TypeId<'static> {
+            unsafe { crate::ir::r#type::TypeId::from_raw(mlir_sys::$get_type_id()) }
         }
     };
 }

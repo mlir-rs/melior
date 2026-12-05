@@ -9,8 +9,8 @@ dialect_type!(
     PtrDiffTType,
     mlirTypeIsAEmitCPtrDiffTType,
     "EmitC ptrdiff_t",
-    mlirEmitCPtrDiffTTypeGetName,
-    mlirEmitCPtrDiffTTypeGetTypeID
+    name = mlirEmitCPtrDiffTTypeGetName,
+    type_id = mlirEmitCPtrDiffTTypeGetTypeID
 );
 
 #[cfg(test)]

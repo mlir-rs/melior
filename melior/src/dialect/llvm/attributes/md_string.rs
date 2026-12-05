@@ -9,9 +9,8 @@ dialect_attribute!(
     MdStringAttribute,
     mlirLLVMAttrIsAMDStringAttr,
     "LLVM metadata string",
-    _,
     // spell-checker: disable-next-line
-    mlirLLVMMDStringAttrGetTypeID
+    type_id = mlirLLVMMDStringAttrGetTypeID
 );
 
 #[cfg(test)]

@@ -9,8 +9,8 @@ dialect_type!(
     CalibratedQuantizedType,
     mlirTypeIsACalibratedQuantizedType,
     "calibrated quantized",
-    mlirCalibratedQuantizedTypeGetName,
-    mlirCalibratedQuantizedTypeGetTypeID
+    name = mlirCalibratedQuantizedTypeGetName,
+    type_id = mlirCalibratedQuantizedTypeGetTypeID
 );
 
 #[cfg(test)]

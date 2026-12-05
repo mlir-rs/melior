@@ -9,8 +9,7 @@ dialect_attribute!(
     NumberAttribute,
     mlirAttributeIsAComplex,
     "complex number",
-    _,
-    mlirComplexAttrGetTypeID
+    type_id = mlirComplexAttrGetTypeID
 );
 
 #[cfg(test)]

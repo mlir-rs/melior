@@ -42,8 +42,8 @@ type_traits!(UnrankedTensorType, is_unranked_tensor, "unranked tensor");
 class_functions!(
     UnrankedTensorType,
     "unranked tensor type",
-    mlirUnrankedTensorTypeGetName,
-    mlirUnrankedTensorTypeGetTypeID
+    name = mlirUnrankedTensorTypeGetName,
+    type_id = mlirUnrankedTensorTypeGetTypeID
 );
 
 #[cfg(test)]

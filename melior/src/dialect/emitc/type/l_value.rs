@@ -9,8 +9,8 @@ dialect_type!(
     LValueType,
     mlirTypeIsAEmitCLValueType,
     "EmitC lvalue",
-    mlirEmitCLValueTypeGetName,
-    mlirEmitCLValueTypeGetTypeID
+    name = mlirEmitCLValueTypeGetName,
+    type_id = mlirEmitCLValueTypeGetTypeID
 );
 
 #[cfg(test)]

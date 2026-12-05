@@ -9,8 +9,8 @@ dialect_type!(
     UniformQuantizedSubChannelType,
     mlirTypeIsAUniformQuantizedSubChannelType,
     "uniform quantized sub-channel",
-    mlirUniformQuantizedSubChannelTypeGetName,
-    mlirUniformQuantizedSubChannelTypeGetTypeID
+    name = mlirUniformQuantizedSubChannelTypeGetName,
+    type_id = mlirUniformQuantizedSubChannelTypeGetTypeID
 );
 
 #[cfg(test)]

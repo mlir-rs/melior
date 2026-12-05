@@ -9,8 +9,8 @@ dialect_type!(
     AnyOpType,
     mlirTypeIsATransformAnyOpType,
     "transform any op",
-    mlirTransformAnyOpTypeGetName,
-    mlirTransformAnyOpTypeGetTypeID
+    name = mlirTransformAnyOpTypeGetName,
+    type_id = mlirTransformAnyOpTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -53,8 +53,8 @@ attribute_traits!(StridedLayoutAttribute, is_strided_layout, "strided layout");
 class_functions!(
     StridedLayoutAttribute,
     "strided layout attribute",
-    mlirStridedLayoutAttrGetName,
-    mlirStridedLayoutAttrGetTypeID
+    name = mlirStridedLayoutAttrGetName,
+    type_id = mlirStridedLayoutAttrGetTypeID
 );
 
 #[cfg(test)]

@@ -13,8 +13,8 @@ type_traits!(NoneType, is_none, "none");
 class_functions!(
     NoneType,
     "none type",
-    mlirNoneTypeGetName,
-    mlirNoneTypeGetTypeID
+    name = mlirNoneTypeGetName,
+    type_id = mlirNoneTypeGetTypeID
 );
 
 #[cfg(test)]

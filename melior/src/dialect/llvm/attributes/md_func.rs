@@ -9,9 +9,8 @@ dialect_attribute!(
     MdFuncAttribute,
     mlirLLVMAttrIsAMDFuncAttr,
     "LLVM metadata function",
-    _,
     // spell-checker: disable-next-line
-    mlirLLVMMDFuncAttrGetTypeID
+    type_id = mlirLLVMMDFuncAttrGetTypeID
 );
 
 #[cfg(test)]

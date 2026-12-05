@@ -17,8 +17,7 @@ attribute_traits!(
 class_functions!(
     SparseElementsAttribute,
     "sparse elements attribute",
-    _,
-    mlirSparseElementsAttrGetTypeID
+    type_id = mlirSparseElementsAttrGetTypeID
 );
 
 #[cfg(test)]

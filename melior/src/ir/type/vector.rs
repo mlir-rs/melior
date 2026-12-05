@@ -13,8 +13,8 @@ type_traits!(VectorType, is_vector, "vector");
 class_functions!(
     VectorType,
     "vector type",
-    mlirVectorTypeGetName,
-    mlirVectorTypeGetTypeID
+    name = mlirVectorTypeGetName,
+    type_id = mlirVectorTypeGetTypeID
 );
 
 #[cfg(test)]
