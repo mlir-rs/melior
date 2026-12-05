@@ -163,7 +163,7 @@ mod tests {
         test::create_test_context,
     };
     use core::hash::BuildHasher;
-    use std::hash::RandomState;
+    use std::{fs::write, hash::RandomState};
 
     #[test]
     fn new() {
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn parse_from_file() {
         let file = tempfile::NamedTempFile::new().unwrap();
-        std::fs::write(file.path(), "module @loaded {}").unwrap();
+        write(file.path(), "module @loaded {}").unwrap();
 
         let context = Context::new();
         let module = Module::parse_from_file(&context, file.path()).unwrap();
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn parse_from_file_none() {
         let file = tempfile::NamedTempFile::new().unwrap();
-        std::fs::write(file.path(), "module{").unwrap();
+        write(file.path(), "module{").unwrap();
 
         assert!(Module::parse_from_file(&Context::new(), file.path()).is_none());
     }
@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn parse_from_file_nul() {
         let directory = tempfile::tempdir().unwrap();
-        std::fs::write(directory.path().join("module"), "module {}").unwrap();
+        write(directory.path().join("module"), "module {}").unwrap();
 
         assert!(
             Module::parse_from_file(&Context::new(), &directory.path().join("module\0.mlir"))
