@@ -28,8 +28,8 @@ attribute_traits!(TypeAttribute, is_type, "type");
 class_functions!(
     TypeAttribute,
     "type attribute",
-    mlirTypeAttrGetName,
-    mlirTypeAttrGetTypeID
+    name = mlirTypeAttrGetName,
+    type_id = mlirTypeAttrGetTypeID
 );
 
 #[cfg(test)]

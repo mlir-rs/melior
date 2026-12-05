@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsALLVMStructType,
     "LLVM struct",
-    mlirLLVMStructTypeGetName,
-    mlirLLVMStructTypeGetTypeID
+    name = mlirLLVMStructTypeGetName,
+    type_id = mlirLLVMStructTypeGetTypeID
 );
 
 #[cfg(test)]

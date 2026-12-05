@@ -72,8 +72,8 @@ attribute_traits!(DictionaryAttribute, is_dictionary, "dictionary");
 class_functions!(
     DictionaryAttribute,
     "dictionary attribute",
-    mlirDictionaryAttrGetName,
-    mlirDictionaryAttrGetTypeID
+    name = mlirDictionaryAttrGetName,
+    type_id = mlirDictionaryAttrGetTypeID
 );
 
 #[cfg(test)]

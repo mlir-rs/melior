@@ -57,8 +57,8 @@ attribute_traits!(FloatAttribute, is_float, "float");
 class_functions!(
     FloatAttribute,
     "float attribute",
-    mlirFloatAttrGetName,
-    mlirFloatAttrGetTypeID
+    name = mlirFloatAttrGetName,
+    type_id = mlirFloatAttrGetTypeID
 );
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsANVGPUTensorMapDescriptorType,
     "NVGPU tensor map descriptor",
-    mlirNVGPUTensorMapDescriptorTypeGetName
+    name = mlirNVGPUTensorMapDescriptorTypeGetName
 );
 
 #[cfg(test)]

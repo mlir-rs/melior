@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsALLVMFunctionType,
     "LLVM function",
-    mlirLLVMFunctionTypeGetName,
-    mlirLLVMFunctionTypeGetTypeID
+    name = mlirLLVMFunctionTypeGetName,
+    type_id = mlirLLVMFunctionTypeGetTypeID
 );
 
 #[cfg(test)]

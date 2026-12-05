@@ -26,6 +26,11 @@ macro_rules! float_type {
 
         type_traits!($name, $is_type, $string);
 
-        class_functions!($name, concat!($string, " type"), $get_name, $get_type_id);
+        class_functions!(
+            $name,
+            concat!($string, " type"),
+            name = $get_name,
+            type_id = $get_type_id
+        );
     };
 }

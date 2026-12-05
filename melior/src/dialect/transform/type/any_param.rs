@@ -9,8 +9,8 @@ dialect_type!(
     AnyParamType,
     mlirTypeIsATransformAnyParamType,
     "transform any param",
-    mlirTransformAnyParamTypeGetName,
-    mlirTransformAnyParamTypeGetTypeID
+    name = mlirTransformAnyParamTypeGetName,
+    type_id = mlirTransformAnyParamTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -13,8 +13,8 @@ type_traits!(IndexType, is_index, "index");
 class_functions!(
     IndexType,
     "index type",
-    mlirIndexTypeGetName,
-    mlirIndexTypeGetTypeID
+    name = mlirIndexTypeGetName,
+    type_id = mlirIndexTypeGetTypeID
 );
 
 #[cfg(test)]

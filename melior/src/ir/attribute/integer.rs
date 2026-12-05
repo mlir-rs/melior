@@ -41,8 +41,8 @@ attribute_traits!(IntegerAttribute, is_integer, "integer");
 class_functions!(
     IntegerAttribute,
     "integer attribute",
-    mlirIntegerAttrGetName,
-    mlirIntegerAttrGetTypeID
+    name = mlirIntegerAttrGetName,
+    type_id = mlirIntegerAttrGetTypeID
 );
 
 #[cfg(test)]

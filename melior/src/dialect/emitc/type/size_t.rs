@@ -9,8 +9,8 @@ dialect_type!(
     SizeTType,
     mlirTypeIsAEmitCSizeTType,
     "EmitC size_t",
-    mlirEmitCSizeTTypeGetName,
-    mlirEmitCSizeTTypeGetTypeID
+    name = mlirEmitCSizeTTypeGetName,
+    type_id = mlirEmitCSizeTTypeGetTypeID
 );
 
 #[cfg(test)]

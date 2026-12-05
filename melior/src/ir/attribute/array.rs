@@ -56,8 +56,8 @@ attribute_traits!(ArrayAttribute, is_array, "array");
 class_functions!(
     ArrayAttribute,
     "array attribute",
-    mlirArrayAttrGetName,
-    mlirArrayAttrGetTypeID
+    name = mlirArrayAttrGetName,
+    type_id = mlirArrayAttrGetTypeID
 );
 
 #[cfg(test)]

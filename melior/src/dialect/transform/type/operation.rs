@@ -9,8 +9,8 @@ dialect_type!(
     OperationType,
     mlirTypeIsATransformOperationType,
     "transform operation",
-    mlirTransformOperationTypeGetName,
-    mlirTransformOperationTypeGetTypeID
+    name = mlirTransformOperationTypeGetName,
+    type_id = mlirTransformOperationTypeGetTypeID
 );
 
 #[cfg(test)]

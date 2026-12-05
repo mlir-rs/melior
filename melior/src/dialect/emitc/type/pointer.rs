@@ -9,8 +9,8 @@ dialect_type!(
     PointerType,
     mlirTypeIsAEmitCPointerType,
     "EmitC pointer",
-    mlirEmitCPointerTypeGetName,
-    mlirEmitCPointerTypeGetTypeID
+    name = mlirEmitCPointerTypeGetName,
+    type_id = mlirEmitCPointerTypeGetTypeID
 );
 
 #[cfg(test)]

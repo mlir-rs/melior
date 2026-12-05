@@ -56,8 +56,8 @@ type_traits!(IntegerType, is_integer, "integer");
 class_functions!(
     IntegerType,
     "integer type",
-    mlirIntegerTypeGetName,
-    mlirIntegerTypeGetTypeID
+    name = mlirIntegerTypeGetName,
+    type_id = mlirIntegerTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -9,8 +9,8 @@ dialect_type!(
     OpaqueType,
     mlirTypeIsAEmitCOpaqueType,
     "EmitC opaque",
-    mlirEmitCOpaqueTypeGetName,
-    mlirEmitCOpaqueTypeGetTypeID
+    name = mlirEmitCOpaqueTypeGetName,
+    type_id = mlirEmitCOpaqueTypeGetTypeID
 );
 
 #[cfg(test)]

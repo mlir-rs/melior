@@ -31,8 +31,8 @@ type_traits!(ComplexType, is_complex, "complex");
 class_functions!(
     ComplexType,
     "complex type",
-    mlirComplexTypeGetName,
-    mlirComplexTypeGetTypeID
+    name = mlirComplexTypeGetName,
+    type_id = mlirComplexTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsAGPUAsyncTokenType,
     "GPU async token",
-    mlirGPUAsyncTokenTypeGetName
+    name = mlirGPUAsyncTokenTypeGetName
 );
 
 #[cfg(test)]

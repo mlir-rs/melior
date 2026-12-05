@@ -53,8 +53,8 @@ type_traits!(OpaqueType, is_opaque, "opaque");
 class_functions!(
     OpaqueType,
     "opaque type",
-    mlirOpaqueTypeGetName,
-    mlirOpaqueTypeGetTypeID
+    name = mlirOpaqueTypeGetName,
+    type_id = mlirOpaqueTypeGetTypeID
 );
 
 #[cfg(test)]
