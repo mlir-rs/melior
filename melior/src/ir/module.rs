@@ -164,6 +164,7 @@ mod tests {
     };
     use core::hash::BuildHasher;
     use std::{fs::write, hash::RandomState};
+    use tempfile::{NamedTempFile, tempdir};
 
     #[test]
     fn new() {
@@ -187,7 +188,7 @@ mod tests {
 
     #[test]
     fn parse_from_file() {
-        let file = tempfile::NamedTempFile::new().unwrap();
+        let file = NamedTempFile::new().unwrap();
         write(file.path(), "module @loaded {}").unwrap();
 
         let context = Context::new();
@@ -199,7 +200,7 @@ mod tests {
 
     #[test]
     fn parse_from_file_none() {
-        let file = tempfile::NamedTempFile::new().unwrap();
+        let file = NamedTempFile::new().unwrap();
         write(file.path(), "module{").unwrap();
 
         assert!(Module::parse_from_file(&Context::new(), file.path()).is_none());
@@ -207,7 +208,7 @@ mod tests {
 
     #[test]
     fn parse_from_file_missing() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = tempdir().unwrap();
         let path = directory.path().join("missing.mlir");
 
         assert!(Module::parse_from_file(&Context::new(), &path).is_none());
@@ -215,7 +216,7 @@ mod tests {
 
     #[test]
     fn parse_from_file_nul() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = tempdir().unwrap();
         write(directory.path().join("module"), "module {}").unwrap();
 
         assert!(
