@@ -11,9 +11,11 @@ use core::{
     mem::forget,
 };
 use mlir_sys::{
-    MlirModule, mlirModuleCreateEmpty, mlirModuleCreateParse, mlirModuleDestroy, mlirModuleEqual,
-    mlirModuleFromOperation, mlirModuleGetBody, mlirModuleGetContext, mlirModuleGetOperation,
+    MlirModule, mlirModuleCreateEmpty, mlirModuleCreateParse, mlirModuleCreateParseFromFile,
+    mlirModuleDestroy, mlirModuleEqual, mlirModuleFromOperation, mlirModuleGetBody,
+    mlirModuleGetContext, mlirModuleGetOperation,
 };
+use std::path::Path;
 
 /// A module.
 #[derive(Debug)]
@@ -40,6 +42,26 @@ impl<'c> Module<'c> {
         let source = StringRef::from_c_str(&source);
 
         unsafe { Self::from_option_raw(mlirModuleCreateParse(context.to_raw(), source.to_raw())) }
+    }
+
+    /// Parses a module from a file, or standard input if the path is `"-"`.
+    ///
+    /// Returns `None` if the path is not valid UTF-8, contains a NUL byte,
+    /// or the input cannot be read or parsed.
+    ///
+    /// On malformed sources, the MLIR parser can read memory out of bounds or
+    /// crash, and so can uses of the objects it creates. Untrusted sources must
+    /// not be parsed.
+    pub fn parse_from_file(context: &'c Context, path: &Path) -> Option<Self> {
+        let path = CString::new(path.to_str()?).ok()?;
+        let path = StringRef::from_c_str(&path);
+
+        unsafe {
+            Self::from_option_raw(mlirModuleCreateParseFromFile(
+                context.to_raw(),
+                path.to_raw(),
+            ))
+        }
     }
 
     /// Converts a module into an operation.
@@ -161,6 +183,39 @@ mod tests {
     #[test]
     fn parse_none() {
         assert!(Module::parse(&Context::new(), "module{").is_none());
+    }
+
+    #[test]
+    fn parse_from_file() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "module @loaded {}").unwrap();
+
+        let context = Context::new();
+        let module = Module::parse_from_file(&context, file.path()).unwrap();
+
+        assert!(module.as_operation().verify());
+        assert!(module.as_operation().to_string().contains("@loaded"));
+    }
+
+    #[test]
+    fn parse_from_file_none() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "module{").unwrap();
+
+        assert!(Module::parse_from_file(&Context::new(), file.path()).is_none());
+    }
+
+    #[test]
+    fn parse_from_file_missing() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("missing.mlir");
+
+        assert!(Module::parse_from_file(&Context::new(), &path).is_none());
+    }
+
+    #[test]
+    fn parse_from_file_nul() {
+        assert!(Module::parse_from_file(&Context::new(), Path::new("module\0.mlir")).is_none());
     }
 
     #[test]

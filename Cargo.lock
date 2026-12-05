@@ -435,6 +435,7 @@ dependencies = [
  "melior-macro",
  "mlir-sys",
  "pretty_assertions",
+ "tempfile",
  "trybuild",
 ]
 
