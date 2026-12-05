@@ -166,10 +166,14 @@ mod tests {
 
         assert_eq!(pass_manager.run(&mut module), Ok(()));
 
-        // TODO: use `tempfile` crate
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("test.o");
+
         ExecutionEngine::new(&module, 2, &[], true, false)
             .unwrap()
-            .dump_to_object_file("/tmp/melior/test.o");
+            .dump_to_object_file(path.to_str().unwrap());
+
+        assert!(path.metadata().unwrap().len() > 0);
     }
 
     #[test]
