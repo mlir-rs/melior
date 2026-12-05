@@ -215,7 +215,13 @@ mod tests {
 
     #[test]
     fn parse_from_file_nul() {
-        assert!(Module::parse_from_file(&Context::new(), Path::new("module\0.mlir")).is_none());
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("module"), "module {}").unwrap();
+
+        assert!(
+            Module::parse_from_file(&Context::new(), &directory.path().join("module\0.mlir"))
+                .is_none()
+        );
     }
 
     #[test]
