@@ -9,8 +9,8 @@ dialect_type!(
     BitVectorType,
     mlirSMTTypeIsABitVector,
     "SMT bit vector",
-    mlirSMTBitVectorTypeGetName,
-    mlirSMTBitVectorTypeGetTypeID
+    name = mlirSMTBitVectorTypeGetName,
+    type_id = mlirSMTBitVectorTypeGetTypeID
 );
 
 #[cfg(test)]

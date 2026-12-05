@@ -9,8 +9,8 @@ dialect_type!(
     AnyQuantizedType,
     mlirTypeIsAAnyQuantizedType,
     "any quantized",
-    mlirAnyQuantizedTypeGetName,
-    mlirAnyQuantizedTypeGetTypeID
+    name = mlirAnyQuantizedTypeGetName,
+    type_id = mlirAnyQuantizedTypeGetTypeID
 );
 
 #[cfg(test)]

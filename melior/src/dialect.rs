@@ -5,6 +5,7 @@ mod r#macro;
 pub mod amdgpu;
 pub mod arith;
 pub mod cf;
+pub mod complex;
 pub mod emitc;
 pub mod func;
 pub mod gpu;
@@ -18,6 +19,7 @@ pub mod quant;
 mod registry;
 pub mod scf;
 pub mod smt;
+pub mod sparse_tensor;
 pub mod transform;
 
 pub use self::{handle::DialectHandle, registry::DialectRegistry};

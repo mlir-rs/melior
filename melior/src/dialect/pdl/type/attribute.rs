@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsAPDLAttributeType,
     "PDL attribute",
-    mlirPDLAttributeTypeGetName,
-    mlirPDLAttributeTypeGetTypeID
+    name = mlirPDLAttributeTypeGetName,
+    type_id = mlirPDLAttributeTypeGetTypeID
 );
 
 #[cfg(test)]

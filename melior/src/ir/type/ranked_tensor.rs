@@ -66,8 +66,8 @@ type_traits!(RankedTensorType, is_ranked_tensor, "tensor");
 class_functions!(
     RankedTensorType,
     "ranked tensor type",
-    mlirRankedTensorTypeGetName,
-    mlirRankedTensorTypeGetTypeID
+    name = mlirRankedTensorTypeGetName,
+    type_id = mlirRankedTensorTypeGetTypeID
 );
 
 #[cfg(test)]

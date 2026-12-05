@@ -137,8 +137,8 @@ type_traits!(MemRefType, is_mem_ref, "mem ref");
 class_functions!(
     MemRefType,
     "mem-ref type",
-    mlirMemRefTypeGetName,
-    mlirMemRefTypeGetTypeID
+    name = mlirMemRefTypeGetName,
+    type_id = mlirMemRefTypeGetTypeID
 );
 
 #[cfg(test)]

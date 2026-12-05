@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable-next-line
     mlirTypeIsAPDLOperationType,
     "PDL operation",
-    mlirPDLOperationTypeGetName,
-    mlirPDLOperationTypeGetTypeID
+    name = mlirPDLOperationTypeGetName,
+    type_id = mlirPDLOperationTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -9,8 +9,8 @@ dialect_type!(
     BoolType,
     mlirSMTTypeIsABool,
     "SMT bool",
-    mlirSMTBoolTypeGetName,
-    mlirSMTBoolTypeGetTypeID
+    name = mlirSMTBoolTypeGetName,
+    type_id = mlirSMTBoolTypeGetTypeID
 );
 
 #[cfg(test)]

@@ -49,8 +49,8 @@ type_traits!(TupleType, is_tuple, "tuple");
 class_functions!(
     TupleType,
     "tuple type",
-    mlirTupleTypeGetName,
-    mlirTupleTypeGetTypeID
+    name = mlirTupleTypeGetName,
+    type_id = mlirTupleTypeGetTypeID
 );
 
 #[cfg(test)]

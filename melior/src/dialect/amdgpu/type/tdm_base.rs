@@ -10,8 +10,8 @@ dialect_type!(
     // spell-checker: disable
     mlirTypeIsAAMDGPUTDMBaseType,
     "AMDGPU TDM base",
-    mlirAMDGPUTDMBaseTypeGetName,
-    mlirAMDGPUTDMBaseTypeGetTypeID,
+    name = mlirAMDGPUTDMBaseTypeGetName,
+    type_id = mlirAMDGPUTDMBaseTypeGetTypeID,
     // spell-checker: enable
 );
 
