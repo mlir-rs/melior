@@ -13,6 +13,7 @@ categories = ["compilers"]
 [dependencies]
 clap = { version = "4.6.7", features = ["derive"] }
 melior = { path = "../melior", version = "0.30.3", features = ["ods-dialects"] }
+thiserror = "2.0.21"
 winnow = "1.0.5"
 
 [dev-dependencies]

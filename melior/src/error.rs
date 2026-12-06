@@ -1,24 +1,26 @@
-use core::{
-    convert::Infallible,
-    error,
-    fmt::{self, Display, Formatter},
-    str::Utf8Error,
-};
+use core::{convert::Infallible, str::Utf8Error};
+use thiserror::Error;
 
 /// A Melior error.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, Error, PartialEq)]
 pub enum Error {
     /// A failure of pattern application.
+    #[error("failed to apply patterns")]
     ApplyPatterns,
     /// An attribute of a type expected.
+    #[error("{0} attribute expected: {1}")]
     AttributeExpected(&'static str, String),
     /// An attribute not found.
+    #[error("attribute {0} not found")]
     AttributeNotFound(String),
     /// A failure of attribute parsing.
+    #[error("failed to parse attribute: {0}")]
     AttributeParse(String),
     /// A block argument expected.
+    #[error("block argument expected: {0}")]
     BlockArgumentExpected(String),
     /// Mismatched numbers of items.
+    #[error("{name} count mismatch: {expected} expected, {actual} given")]
     CountMismatch {
         /// A name of items.
         name: &'static str,
@@ -28,8 +30,10 @@ pub enum Error {
         actual: usize,
     },
     /// A dialect namespace expected.
+    #[error("dialect namespace expected: {0}")]
     DialectNamespaceExpected(String),
     /// An element of a type expected.
+    #[error("element of {type} type expected: {value}")]
     ElementExpected {
         /// A type name.
         r#type: &'static str,
@@ -37,10 +41,13 @@ pub enum Error {
         value: String,
     },
     /// A failure of execution engine creation.
+    #[error("failed to create execution engine")]
     ExecutionEngineCreation,
     /// A failure of function invocation.
+    #[error("failed to invoke JIT-compiled function")]
     InvokeFunction,
     /// Mismatched numbers of types and locations.
+    #[error("location count mismatch: {types} types, {locations} locations")]
     LocationCountMismatch {
         /// A number of types.
         types: usize,
@@ -48,18 +55,25 @@ pub enum Error {
         locations: usize,
     },
     /// A failure of operation build.
+    #[error("operation build failed")]
     OperationBuild,
     /// An operand not found.
+    #[error("operand {0} not found")]
     OperandNotFound(&'static str),
     /// An operation result expected.
+    #[error("operation result expected: {0}")]
     OperationResultExpected(String),
     /// A failure of pass pipeline parsing.
+    #[error("failed to parse pass pipeline:\n{0}")]
     ParsePassPipeline(String),
     /// A pattern benefit out of bounds.
+    #[error("pattern benefit out of bounds: {0}")]
     PatternBenefitOutOfBounds(u16),
     /// A permutation expected.
+    #[error("permutation expected: {0}")]
     PermutationExpected(String),
     /// A position out of bounds.
+    #[error("{name} position {index} out of bounds: {value}")]
     PositionOutOfBounds {
         /// A name of positioned elements.
         name: &'static str,
@@ -69,28 +83,40 @@ pub enum Error {
         index: usize,
     },
     /// A failure of symbol use replacement.
+    #[error("failed to replace symbol uses")]
     ReplaceSymbolUses,
     /// A result not found.
+    #[error("result {0} not found")]
     ResultNotFound(&'static str),
     /// A failure of a pass run.
+    #[error("failed to run pass")]
     RunPass,
     /// A symbol expected.
+    #[error("symbol expected: {0}")]
     SymbolExpected(String),
     /// A symbol not found.
+    #[error("symbol {0} not found")]
     SymbolNotFound(String),
     /// A symbol table expected.
+    #[error("symbol table expected: {0}")]
     SymbolTableExpected(String),
     /// A failure of module translation into LLVM IR.
+    #[error("failed to translate module into LLVM IR")]
     TranslateToLlvmIr,
     /// A type expected.
+    #[error("{0} type expected: {1}")]
     TypeExpected(&'static str, String),
     /// An unknown diagnostic severity.
+    #[error("unknown diagnostic severity: {0}")]
     UnknownDiagnosticSeverity(u32),
     /// Unregistered dialects not allowed.
+    #[error("unregistered dialects not allowed")]
     UnregisteredDialectsNotAllowed,
     /// A UTF-8 error.
-    Utf8(Utf8Error),
+    #[error(transparent)]
+    Utf8(#[from] Utf8Error),
     /// Mismatched numbers of values.
+    #[error("value count mismatch: {from} from values, {to} to values")]
     ValueCountMismatch {
         /// A number of values to replace.
         from: usize,
@@ -98,116 +124,8 @@ pub enum Error {
         to: usize,
     },
     /// A failure of bytecode writing.
+    #[error("failed to write bytecode")]
     WriteBytecode,
-}
-
-impl Display for Error {
-    fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
-        match self {
-            Self::ApplyPatterns => write!(formatter, "failed to apply patterns"),
-            Self::AttributeExpected(r#type, attribute) => {
-                write!(formatter, "{type} attribute expected: {attribute}")
-            }
-            Self::AttributeNotFound(name) => {
-                write!(formatter, "attribute {name} not found")
-            }
-            Self::AttributeParse(string) => {
-                write!(formatter, "failed to parse attribute: {string}")
-            }
-            Self::BlockArgumentExpected(value) => {
-                write!(formatter, "block argument expected: {value}")
-            }
-            Self::CountMismatch {
-                name,
-                expected,
-                actual,
-            } => {
-                write!(
-                    formatter,
-                    "{name} count mismatch: {expected} expected, {actual} given"
-                )
-            }
-            Self::DialectNamespaceExpected(namespace) => {
-                write!(formatter, "dialect namespace expected: {namespace}")
-            }
-            Self::ElementExpected { r#type, value } => {
-                write!(formatter, "element of {type} type expected: {value}")
-            }
-            Self::ExecutionEngineCreation => write!(formatter, "failed to create execution engine"),
-            Self::InvokeFunction => write!(formatter, "failed to invoke JIT-compiled function"),
-            Self::LocationCountMismatch { types, locations } => {
-                write!(
-                    formatter,
-                    "location count mismatch: {types} types, {locations} locations"
-                )
-            }
-            Self::OperationBuild => {
-                write!(formatter, "operation build failed")
-            }
-            Self::OperandNotFound(name) => {
-                write!(formatter, "operand {name} not found")
-            }
-            Self::OperationResultExpected(value) => {
-                write!(formatter, "operation result expected: {value}")
-            }
-            Self::ParsePassPipeline(message) => {
-                write!(formatter, "failed to parse pass pipeline:\n{message}")
-            }
-            Self::PatternBenefitOutOfBounds(benefit) => {
-                write!(formatter, "pattern benefit out of bounds: {benefit}")
-            }
-            Self::PermutationExpected(value) => {
-                write!(formatter, "permutation expected: {value}")
-            }
-            Self::PositionOutOfBounds { name, value, index } => {
-                write!(formatter, "{name} position {index} out of bounds: {value}")
-            }
-            Self::ReplaceSymbolUses => write!(formatter, "failed to replace symbol uses"),
-            Self::ResultNotFound(name) => {
-                write!(formatter, "result {name} not found")
-            }
-            Self::RunPass => write!(formatter, "failed to run pass"),
-            Self::SymbolExpected(operation) => {
-                write!(formatter, "symbol expected: {operation}")
-            }
-            Self::SymbolNotFound(name) => {
-                write!(formatter, "symbol {name} not found")
-            }
-            Self::SymbolTableExpected(operation) => {
-                write!(formatter, "symbol table expected: {operation}")
-            }
-            Self::TranslateToLlvmIr => {
-                write!(formatter, "failed to translate module into LLVM IR")
-            }
-            Self::TypeExpected(r#type, actual) => {
-                write!(formatter, "{type} type expected: {actual}")
-            }
-            Self::UnknownDiagnosticSeverity(severity) => {
-                write!(formatter, "unknown diagnostic severity: {severity}")
-            }
-            Self::UnregisteredDialectsNotAllowed => {
-                write!(formatter, "unregistered dialects not allowed")
-            }
-            Self::Utf8(error) => {
-                write!(formatter, "{error}")
-            }
-            Self::ValueCountMismatch { from, to } => {
-                write!(
-                    formatter,
-                    "value count mismatch: {from} from values, {to} to values"
-                )
-            }
-            Self::WriteBytecode => write!(formatter, "failed to write bytecode"),
-        }
-    }
-}
-
-impl error::Error for Error {}
-
-impl From<Utf8Error> for Error {
-    fn from(error: Utf8Error) -> Self {
-        Self::Utf8(error)
-    }
 }
 
 impl From<Infallible> for Error {
