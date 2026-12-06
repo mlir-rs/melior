@@ -13,6 +13,7 @@ categories = ["api-bindings"]
 [dependencies]
 melior-macro = { path = "../melior-macro", version = "0.30.3" }
 mlir-sys = "230.0.2"
+thiserror = "2.0.21"
 
 [dev-dependencies]
 indoc = "2.0.7"

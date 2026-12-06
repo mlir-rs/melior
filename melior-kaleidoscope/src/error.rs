@@ -1,14 +1,12 @@
 use crate::location::Location;
-use core::{
-    error,
-    fmt::{self, Display, Formatter},
-    str::Utf8Error,
-};
+use core::str::Utf8Error;
+use thiserror::Error;
 
 /// A compilation error.
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum Error {
     /// A mismatched number of function arguments.
+    #[error("function '{function}' expects {expected} arguments but got {actual}")]
     ArgumentCount {
         /// A function name.
         function: String,
@@ -18,6 +16,7 @@ pub enum Error {
         actual: usize,
     },
     /// A failure of MLIR generation.
+    #[error("{location}: {message}")]
     CodeGeneration {
         /// A location of an AST node.
         location: Location,
@@ -25,18 +24,25 @@ pub enum Error {
         message: String,
     },
     /// A function not found.
+    #[error("unknown function '{0}'")]
     FunctionNotFound(String),
     /// A function without a body block or a return operation.
+    #[error("function '{0}' is invalid")]
     InvalidFunction(String),
     /// A failure to lower an operation.
+    #[error("failed to lower operation: {0}")]
     Lowering(String),
     /// A Melior error.
-    Melior(melior::Error),
+    #[error(transparent)]
+    Melior(#[from] melior::Error),
     /// A failure to parse an MLIR module.
+    #[error("failed to parse MLIR module")]
     ModuleParse,
     /// A recursive function that cannot be inlined.
+    #[error("recursive function '{0}' cannot be inlined")]
     RecursiveFunction(String),
     /// A mismatched number of function results.
+    #[error("call to function '{function}' expects {expected} results but got {actual}")]
     ResultCount {
         /// A function name.
         function: String,
@@ -46,8 +52,10 @@ pub enum Error {
         actual: usize,
     },
     /// A failure of shape inference.
+    #[error("failed to infer shapes: {0}")]
     ShapeInference(String),
     /// A syntax error.
+    #[error("{location}: {message}")]
     Syntax {
         /// A location of a token.
         location: Location,
@@ -55,54 +63,8 @@ pub enum Error {
         message: String,
     },
     /// A failure of module verification.
+    #[error("failed to verify module")]
     Verification,
-}
-
-impl Display for Error {
-    fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
-        match self {
-            Self::ArgumentCount {
-                function,
-                expected,
-                actual,
-            } => write!(
-                formatter,
-                "function '{function}' expects {expected} arguments but got {actual}"
-            ),
-            Self::CodeGeneration { location, message } => {
-                write!(formatter, "{location}: {message}")
-            }
-            Self::FunctionNotFound(name) => write!(formatter, "unknown function '{name}'"),
-            Self::InvalidFunction(name) => write!(formatter, "function '{name}' is invalid"),
-            Self::Lowering(operation) => {
-                write!(formatter, "failed to lower operation: {operation}")
-            }
-            Self::Melior(error) => write!(formatter, "{error}"),
-            Self::ModuleParse => write!(formatter, "failed to parse MLIR module"),
-            Self::RecursiveFunction(name) => {
-                write!(formatter, "recursive function '{name}' cannot be inlined")
-            }
-            Self::ResultCount {
-                function,
-                expected,
-                actual,
-            } => write!(
-                formatter,
-                "call to function '{function}' expects {expected} results but got {actual}"
-            ),
-            Self::ShapeInference(message) => write!(formatter, "failed to infer shapes: {message}"),
-            Self::Syntax { location, message } => write!(formatter, "{location}: {message}"),
-            Self::Verification => write!(formatter, "failed to verify module"),
-        }
-    }
-}
-
-impl error::Error for Error {}
-
-impl From<melior::Error> for Error {
-    fn from(error: melior::Error) -> Self {
-        Self::Melior(error)
-    }
 }
 
 impl From<Utf8Error> for Error {

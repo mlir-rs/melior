@@ -25,6 +25,7 @@ tblgen = {
   default-features = false,
   features = ["llvm23-0"]
 }
+thiserror = "2.0.21"
 unindent = "0.2.4"
 
 [dev-dependencies]
