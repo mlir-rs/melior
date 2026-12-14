@@ -1,12 +1,14 @@
 //! Operations and operation builders.
 
 mod builder;
+mod operand;
 mod operation_like;
 mod printing_flags;
 mod result;
 
 pub use self::{
     builder::OperationBuilder,
+    operand::OperationOperand,
     operation_like::{OperationLike, OperationMutLike, WalkOrder, WalkResult},
     printing_flags::OperationPrintingFlags,
     result::OperationResult,
@@ -136,6 +138,7 @@ impl Debug for Operation<'_> {
 
 /// A reference to an operation.
 #[derive(Clone, Copy)]
+#[repr(transparent)]
 pub struct OperationRef<'c, 'a> {
     raw: MlirOperation,
     _reference: PhantomData<&'a Operation<'c>>,
@@ -758,6 +761,24 @@ mod tests {
         assert_eq!(
             operation.operands().skip(1).collect::<Vec<_>>(),
             vec![argument, argument]
+        );
+    }
+
+    #[test]
+    fn fail_to_get_operand_use_out_of_bounds() {
+        let context = create_test_context();
+        context.set_allow_unregistered_dialects(true);
+        let operation = OperationBuilder::new("foo", Location::unknown(&context))
+            .build()
+            .unwrap();
+
+        assert_eq!(
+            unsafe { operation.operand_use(0) }.unwrap_err(),
+            Error::PositionOutOfBounds {
+                name: "operation operand",
+                value: operation.to_string(),
+                index: 0,
+            }
         );
     }
 

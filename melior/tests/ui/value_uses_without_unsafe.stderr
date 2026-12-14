@@ -1,0 +1,39 @@
+error[E0133]: call to unsafe function `operand_use` is unsafe and requires unsafe block
+  --> tests/ui/value_uses_without_unsafe.rs:23:13
+   |
+23 |     let _ = operation.operand_use(0);
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^ call to unsafe function
+   |
+   = note: consult the function's documentation for information on how to avoid undefined behavior
+
+error[E0133]: call to unsafe function `first_use` is unsafe and requires unsafe block
+  --> tests/ui/value_uses_without_unsafe.rs:24:13
+   |
+24 |     let _ = value.first_use();
+   |             ^^^^^^^^^^^^^^^^^ call to unsafe function
+   |
+   = note: consult the function's documentation for information on how to avoid undefined behavior
+
+error[E0133]: call to unsafe function `uses` is unsafe and requires unsafe block
+  --> tests/ui/value_uses_without_unsafe.rs:25:13
+   |
+25 |     let _ = value.uses();
+   |             ^^^^^^^^^^^^ call to unsafe function
+   |
+   = note: consult the function's documentation for information on how to avoid undefined behavior
+
+error[E0133]: call to unsafe function `replace_all_uses_with` is unsafe and requires unsafe block
+  --> tests/ui/value_uses_without_unsafe.rs:26:5
+   |
+26 |     value.replace_all_uses_with(replacement);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ call to unsafe function
+   |
+   = note: consult the function's documentation for information on how to avoid undefined behavior
+
+error[E0133]: call to unsafe function `replace_all_uses_except` is unsafe and requires unsafe block
+  --> tests/ui/value_uses_without_unsafe.rs:27:5
+   |
+27 |     value.replace_all_uses_except(replacement, &[operation]);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ call to unsafe function
+   |
+   = note: consult the function's documentation for information on how to avoid undefined behavior

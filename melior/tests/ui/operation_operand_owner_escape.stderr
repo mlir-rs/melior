@@ -1,0 +1,12 @@
+error[E0597]: `operation` does not live long enough
+  --> tests/ui/operation_operand_owner_escape.rs:21:18
+   |
+15 |     let operand = {
+   |         ------- borrow later stored here
+16 |         let operation = OperationBuilder::new("foo.bar", location)
+   |             --------- binding `operation` declared here
+...
+21 |         unsafe { operation.operand_use(0) }.unwrap()
+   |                  ^^^^^^^^^ borrowed value does not live long enough
+22 |     };
+   |     - `operation` dropped here while still borrowed
