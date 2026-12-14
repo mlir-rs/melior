@@ -10,9 +10,9 @@ use mlir_sys::{
     mlirOperationGetName, mlirOperationGetNextInBlock, mlirOperationGetNumAttributes,
     mlirOperationGetNumDiscardableAttributes, mlirOperationGetNumOperands,
     mlirOperationGetNumRegions, mlirOperationGetNumResults, mlirOperationGetNumSuccessors,
-    mlirOperationGetOperand, mlirOperationGetParentOperation, mlirOperationGetRegion,
-    mlirOperationGetResult, mlirOperationGetSuccessor, mlirOperationGetTypeID,
-    mlirOperationHasInherentAttributeByName, mlirOperationHashValue,
+    mlirOperationGetOpOperand, mlirOperationGetOperand, mlirOperationGetParentOperation,
+    mlirOperationGetRegion, mlirOperationGetResult, mlirOperationGetSuccessor,
+    mlirOperationGetTypeID, mlirOperationHasInherentAttributeByName, mlirOperationHashValue,
     mlirOperationImplementsInterface, mlirOperationImplementsInterfaceStatic,
     mlirOperationIsBeforeInBlock, mlirOperationMoveAfter, mlirOperationMoveBefore,
     mlirOperationPrintWithFlags, mlirOperationRemoveAttributeByName,
@@ -35,8 +35,8 @@ use crate::{
 };
 
 use super::{
-    Operation, OperationPrintingFlags, OperationRef, OperationRefMut, OperationResult,
-    collect_bytes_callback, print_string_callback,
+    Operation, OperationOperand, OperationPrintingFlags, OperationRef, OperationRefMut,
+    OperationResult, collect_bytes_callback, print_string_callback,
 };
 
 /// Order in which to traverse an operation tree.
@@ -105,6 +105,26 @@ pub trait OperationLike<'c: 'a, 'a>: Copy + Display + 'a {
     fn operands(self) -> impl Iterator<Item = Value<'c, 'a>> {
         (0..self.operand_count())
             .map(move |index| self.operand(index).expect("valid operand index"))
+    }
+
+    /// Returns the use at an operand position.
+    ///
+    /// # Safety
+    ///
+    /// The requirements of [`OperationOperand`] must hold. In particular,
+    /// resizing the operand list can invalidate the returned operand.
+    unsafe fn operand_use(self, index: usize) -> Result<OperationOperand<'c, 'a>, Error> {
+        if index < self.operand_count() {
+            Ok(unsafe {
+                OperationOperand::from_raw(mlirOperationGetOpOperand(self.to_raw(), index as isize))
+            })
+        } else {
+            Err(Error::PositionOutOfBounds {
+                name: "operation operand",
+                value: self.to_string(),
+                index,
+            })
+        }
     }
 
     /// Returns the number of results.
