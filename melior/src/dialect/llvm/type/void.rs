@@ -44,7 +44,6 @@ mod tests {
         test::create_test_context,
         utility::load_irdl_dialects,
     };
-    use mlir_sys::mlirGetDialectHandle__irdl__;
 
     #[test]
     fn name() {
@@ -83,8 +82,7 @@ mod tests {
     #[test]
     fn try_from_rejects_irdl_type() {
         let registry = DialectRegistry::new();
-        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
-            .insert_dialect(&registry);
+        DialectHandle::irdl().insert_dialect(&registry);
         let context = Context::new();
         context.append_dialect_registry(&registry);
 
