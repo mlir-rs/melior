@@ -84,7 +84,6 @@ impl Eq for Dialect<'_> {}
 mod tests {
     use super::*;
     use crate::{ir::Module, utility::load_irdl_dialects};
-    use mlir_sys::mlirGetDialectHandle__irdl__;
 
     #[test]
     fn namespace() {
@@ -114,8 +113,7 @@ mod tests {
     #[test]
     fn is_extensible() {
         let registry = DialectRegistry::new();
-        unsafe { DialectHandle::from_raw(mlirGetDialectHandle__irdl__()) }
-            .insert_dialect(&registry);
+        DialectHandle::irdl().insert_dialect(&registry);
         let context = Context::new();
         context.append_dialect_registry(&registry);
 

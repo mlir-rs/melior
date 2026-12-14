@@ -2,13 +2,20 @@ use super::DialectRegistry;
 use crate::{context::Context, dialect::Dialect, string_ref::StringRef};
 use mlir_sys::{
     MlirDialectHandle, mlirDialectHandleGetNamespace, mlirDialectHandleInsertDialect,
-    mlirDialectHandleLoadDialect, mlirDialectHandleRegisterDialect, mlirGetDialectHandle__affine__,
-    mlirGetDialectHandle__arith__, mlirGetDialectHandle__async__, mlirGetDialectHandle__cf__,
-    mlirGetDialectHandle__func__, mlirGetDialectHandle__gpu__, mlirGetDialectHandle__linalg__,
-    mlirGetDialectHandle__llvm__, mlirGetDialectHandle__memref__, mlirGetDialectHandle__pdl__,
-    mlirGetDialectHandle__quant__, mlirGetDialectHandle__scf__, mlirGetDialectHandle__shape__,
-    mlirGetDialectHandle__sparse_tensor__, mlirGetDialectHandle__tensor__,
+    mlirDialectHandleLoadDialect, mlirDialectHandleRegisterDialect,
 };
+
+macro_rules! dialect_handle {
+    ($name:ident, $get:ident) => {
+        dialect_handle!($name, $get, stringify!($name));
+    };
+    ($name:ident, $get:ident, $namespace:expr) => {
+        #[doc = concat!(" Creates a handle for the `", $namespace, "` dialect.")]
+        pub fn $name() -> Self {
+            unsafe { Self::from_raw(mlir_sys::$get()) }
+        }
+    };
+}
 
 /// A dialect handle.
 #[derive(Clone, Copy, Debug)]
@@ -18,80 +25,52 @@ pub struct DialectHandle {
 }
 
 impl DialectHandle {
-    /// Creates a `affine` dialect handle.
-    pub fn affine() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__affine__()) }
-    }
-
-    /// Creates a `arith` dialect handle.
-    pub fn arith() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__arith__()) }
-    }
-
-    /// Creates a `async` dialect handle.
-    pub fn r#async() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__async__()) }
-    }
-
-    /// Creates a `cf` dialect handle.
-    pub fn cf() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__cf__()) }
-    }
-
-    /// Creates a `func` dialect handle.
-    pub fn func() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__func__()) }
-    }
-
-    /// Creates a `gpu` dialect handle.
-    pub fn gpu() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__gpu__()) }
-    }
-
-    /// Creates a `linalg` dialect handle.
-    pub fn linalg() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__linalg__()) }
-    }
-
-    /// Creates a `llvm` dialect handle.
-    pub fn llvm() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__llvm__()) }
-    }
-
-    /// Creates a `memref` dialect handle.
-    pub fn memref() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__memref__()) }
-    }
-
-    /// Creates a `pdl` dialect handle.
-    pub fn pdl() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__pdl__()) }
-    }
-
-    /// Creates a `quant` dialect handle.
-    pub fn quant() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__quant__()) }
-    }
-
-    /// Creates a `scf` dialect handle.
-    pub fn scf() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__scf__()) }
-    }
-
-    /// Creates a `shape` dialect handle.
-    pub fn shape() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__shape__()) }
-    }
-
-    /// Creates a `sparse_tensor` dialect handle.
-    pub fn sparse_tensor() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__sparse_tensor__()) }
-    }
-
-    /// Creates a `tensor` dialect handle.
-    pub fn tensor() -> Self {
-        unsafe { Self::from_raw(mlirGetDialectHandle__tensor__()) }
-    }
+    dialect_handle!(acc, mlirGetDialectHandle__acc__);
+    dialect_handle!(affine, mlirGetDialectHandle__affine__);
+    dialect_handle!(amdgpu, mlirGetDialectHandle__amdgpu__);
+    dialect_handle!(arith, mlirGetDialectHandle__arith__);
+    dialect_handle!(arm_neon, mlirGetDialectHandle__arm_neon__);
+    dialect_handle!(arm_sme, mlirGetDialectHandle__arm_sme__);
+    dialect_handle!(r#async, mlirGetDialectHandle__async__, "async");
+    dialect_handle!(bufferization, mlirGetDialectHandle__bufferization__);
+    dialect_handle!(cf, mlirGetDialectHandle__cf__);
+    dialect_handle!(complex, mlirGetDialectHandle__complex__);
+    dialect_handle!(dlti, mlirGetDialectHandle__dlti__);
+    dialect_handle!(emitc, mlirGetDialectHandle__emitc__);
+    dialect_handle!(func, mlirGetDialectHandle__func__);
+    dialect_handle!(gpu, mlirGetDialectHandle__gpu__);
+    dialect_handle!(index, mlirGetDialectHandle__index__);
+    dialect_handle!(irdl, mlirGetDialectHandle__irdl__);
+    dialect_handle!(linalg, mlirGetDialectHandle__linalg__);
+    dialect_handle!(llvm, mlirGetDialectHandle__llvm__);
+    dialect_handle!(math, mlirGetDialectHandle__math__);
+    dialect_handle!(memref, mlirGetDialectHandle__memref__);
+    dialect_handle!(ml_program, mlirGetDialectHandle__ml_program__);
+    dialect_handle!(mpi, mlirGetDialectHandle__mpi__);
+    dialect_handle!(nvgpu, mlirGetDialectHandle__nvgpu__);
+    dialect_handle!(nvvm, mlirGetDialectHandle__nvvm__);
+    dialect_handle!(omp, mlirGetDialectHandle__omp__);
+    dialect_handle!(pdl, mlirGetDialectHandle__pdl__);
+    dialect_handle!(pdl_interp, mlirGetDialectHandle__pdl_interp__);
+    dialect_handle!(ptr, mlirGetDialectHandle__ptr__);
+    dialect_handle!(quant, mlirGetDialectHandle__quant__);
+    dialect_handle!(rocdl, mlirGetDialectHandle__rocdl__);
+    dialect_handle!(scf, mlirGetDialectHandle__scf__);
+    dialect_handle!(shape, mlirGetDialectHandle__shape__);
+    dialect_handle!(shard, mlirGetDialectHandle__shard__);
+    dialect_handle!(smt, mlirGetDialectHandle__smt__);
+    dialect_handle!(sparse_tensor, mlirGetDialectHandle__sparse_tensor__);
+    dialect_handle!(spirv, mlirGetDialectHandle__spirv__);
+    dialect_handle!(tensor, mlirGetDialectHandle__tensor__);
+    dialect_handle!(tosa, mlirGetDialectHandle__tosa__);
+    dialect_handle!(transform, mlirGetDialectHandle__transform__);
+    dialect_handle!(ub, mlirGetDialectHandle__ub__);
+    dialect_handle!(vcix, mlirGetDialectHandle__vcix__);
+    dialect_handle!(vector, mlirGetDialectHandle__vector__);
+    dialect_handle!(wasmssa, mlirGetDialectHandle__wasmssa__);
+    dialect_handle!(x86, mlirGetDialectHandle__x86__);
+    dialect_handle!(xegpu, mlirGetDialectHandle__xegpu__);
+    dialect_handle!(xevm, mlirGetDialectHandle__xevm__);
 
     /// Returns a namespace.
     pub fn namespace(&self) -> StringRef<'_> {
@@ -144,7 +123,7 @@ mod tests {
 
     #[test]
     fn namespace() {
-        DialectHandle::func().namespace();
+        assert_eq!(DialectHandle::func().namespace().as_str(), Ok("func"));
     }
 
     #[test]
