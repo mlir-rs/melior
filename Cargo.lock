@@ -428,7 +428,7 @@ checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
 name = "melior"
-version = "0.30.3"
+version = "0.30.4"
 dependencies = [
  "indoc",
  "insta",
@@ -442,7 +442,7 @@ dependencies = [
 
 [[package]]
 name = "melior-kaleidoscope"
-version = "0.30.3"
+version = "0.30.4"
 dependencies = [
  "clap",
  "indoc",
@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "melior-macro"
-version = "0.30.3"
+version = "0.30.4"
 dependencies = [
  "comrak",
  "convert_case",
