@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn dialect() {
-        let context = create_test_context();
+        let context = Context::new();
 
         assert_eq!(
             Attribute::unit(&context).dialect().namespace().unwrap(),
