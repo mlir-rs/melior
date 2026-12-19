@@ -23,9 +23,9 @@ impl<'c> SparseElementsAttribute<'c> {
     /// Its type must be a statically shaped ranked tensor or vector type. Its
     /// indices must be a tensor of `i64` values of a shape `[N, rank]`, or
     /// `[N]` for a rank-1 type, that lie within the shape of the type. Its
-    /// values must be a tensor of a shape `[N]` and the element type of the
-    /// type, which must be an integer, index, float or complex type unless the
-    /// values are strings. Splat indices need at least one value.
+    /// values must be a tensor of a shape `[N]` with the element type of the
+    /// type. The element type must be an integer, index, float or complex type
+    /// unless the values are strings. Splat indices need at least one value.
     pub fn new(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
