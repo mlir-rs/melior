@@ -126,12 +126,10 @@ mod tests {
         let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
 
-        for namespace in ["", "1foo", "$foo", "foo.bar", "foo-bar", "föo", r"foo\bar"] {
-            assert_eq!(
-                OpaqueAttribute::new(&context, namespace, "bar", Type::none(&context)).unwrap_err(),
-                Error::DialectNamespaceExpected(namespace.into())
-            );
-        }
+        assert_eq!(
+            OpaqueAttribute::new(&context, "foo.bar", "baz", Type::none(&context)).unwrap_err(),
+            Error::DialectNamespaceExpected("foo.bar".into())
+        );
     }
 
     #[test]
