@@ -731,13 +731,13 @@ mod tests {
     }
 
     #[test]
-    fn fail_to_parse_invalid_syntax() {
-        assert!(Operation::parse(&create_test_context(), "func.func", "foo.mlir").is_none());
+    fn fail_to_parse_empty_source() {
+        assert!(Operation::parse(&create_test_context(), "", "foo.mlir").is_none());
     }
 
     #[test]
-    fn fail_to_parse_empty_source() {
-        assert!(Operation::parse(&create_test_context(), "", "foo.mlir").is_none());
+    fn fail_to_parse_invalid_syntax() {
+        assert!(Operation::parse(&create_test_context(), "func.func", "foo.mlir").is_none());
     }
 
     #[test]
