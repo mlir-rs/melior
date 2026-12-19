@@ -1,10 +1,13 @@
 use super::{Attribute, AttributeLike, DenseElementsAttribute};
 use crate::{
     Error,
-    ir::{Type, TypeLike, r#type::IntegerType},
+    ir::{
+        Type, TypeLike,
+        r#type::{IntegerType, RankedTensorType, ShapedTypeLike},
+    },
 };
 use mlir_sys::{
-    MlirAttribute, mlirShapedTypeGetDimSize, mlirShapedTypeGetRank,
+    MlirAttribute, mlirShapedTypeGetDimSize, mlirShapedTypeGetElementType, mlirShapedTypeGetRank,
     mlirSparseElementsAttrGetIndices, mlirSparseElementsAttrGetValues, mlirSparseElementsAttribute,
 };
 
@@ -18,10 +21,11 @@ impl<'c> SparseElementsAttribute<'c> {
     /// Creates a sparse elements attribute.
     ///
     /// Its type must be a statically shaped ranked tensor or vector type. Its
-    /// indices must be `i64` values of a shape `[N, rank]`, or `[N]` for a
-    /// rank-1 type, that lie within the shape of the type. Its values must be
-    /// of a shape `[N]` and have the element type of the type, which must be an
-    /// integer, index, float or complex type unless the values are strings.
+    /// indices must be a tensor of `i64` values of a shape `[N, rank]`, or
+    /// `[N]` for a rank-1 type, that lie within the shape of the type. Its
+    /// values must be a tensor of a shape `[N]` and the element type of the
+    /// type, which must be an integer, index, float or complex type unless the
+    /// values are strings.
     pub fn new(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
@@ -62,18 +66,16 @@ impl<'c> SparseElementsAttribute<'c> {
 
         DenseElementsAttribute::element_count(r#type)?;
 
-        let element_type = DenseElementsAttribute::shaped_element_type(r#type);
+        let element_type = unsafe { Type::from_raw(mlirShapedTypeGetElementType(r#type.to_raw())) };
 
-        if !IntegerType::try_from(DenseElementsAttribute::shaped_element_type(
-            indices.r#type(),
-        ))
-        .is_ok_and(|r#type| r#type.width() == 64 && r#type.is_signless())
+        if !IntegerType::try_from(RankedTensorType::try_from(indices.r#type())?.element())
+            .is_ok_and(|r#type| r#type.width() == 64 && r#type.is_signless())
         {
             return Err(Error::ElementExpected {
                 r#type: "i64",
                 value: indices.r#type().to_string(),
             });
-        } else if DenseElementsAttribute::shaped_element_type(values.r#type()) != element_type {
+        } else if RankedTensorType::try_from(values.r#type())?.element() != element_type {
             return Err(Error::ElementExpected {
                 r#type: "the same",
                 value: values.r#type().to_string(),
@@ -405,6 +407,36 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn fail_to_create_with_vector_indices() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1], [3]]> : vector<2x1xi64>"),
+                parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+            )
+            .unwrap_err(),
+            Error::TypeExpected("tensor", "vector<2x1xi64>".into())
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_vector_values() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1], [3]]> : tensor<2x1xi64>"),
+                parse_dense_elements(&context, "dense<[5, 7]> : vector<2xi32>"),
+            )
+            .unwrap_err(),
+            Error::TypeExpected("tensor", "vector<2xi32>".into())
+        );
     }
 
     #[test]

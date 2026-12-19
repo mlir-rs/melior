@@ -467,7 +467,7 @@ impl<'c> DenseElementsAttribute<'c> {
         }
     }
 
-    pub(crate) fn shaped_element_type(r#type: Type<'c>) -> Type<'c> {
+    fn shaped_element_type(r#type: Type<'c>) -> Type<'c> {
         unsafe { Type::from_raw(mlirShapedTypeGetElementType(r#type.to_raw())) }
     }
 
