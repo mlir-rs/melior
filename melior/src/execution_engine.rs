@@ -49,10 +49,11 @@ impl ExecutionEngine {
     ///
     /// # Safety
     ///
-    /// This function runs the global constructors. If they cause undefined
-    /// behavior, or if a module refers to any symbols not resolvable through
-    /// registered symbols, shared libraries, or the current process, calling
-    /// this function might result in undefined behavior.
+    /// This function runs the global constructors in the module. If they are
+    /// not memory-safe, or if the module, including code generated for it,
+    /// refers to any symbols not resolvable through registered symbols, shared
+    /// libraries, or the current process, calling this function might result
+    /// in undefined behavior.
     // TODO Return an error when the C API reports initialization failures.
     pub unsafe fn initialize(&self) {
         unsafe { mlirExecutionEngineInitialize(self.raw) }
@@ -86,7 +87,9 @@ impl ExecutionEngine {
     ///
     /// This function modifies memory locations pointed by the `arguments`
     /// argument. If those pointers are invalid or misaligned, calling this
-    /// function might result in undefined behavior.
+    /// function might result in undefined behavior. This function also
+    /// initializes the execution engine if it is not initialized yet, so the
+    /// conditions of `initialize` apply too.
     pub unsafe fn invoke_packed(&self, name: &str, arguments: &mut [*mut ()]) -> Result<(), Error> {
         let result = LogicalResult::from_raw(unsafe {
             mlirExecutionEngineInvokePacked(
