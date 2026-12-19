@@ -422,7 +422,7 @@ impl<'c> DenseElementsAttribute<'c> {
         Self::shaped_element_type(self.attribute.r#type())
     }
 
-    fn is_typed(&self) -> bool {
+    pub(crate) fn is_typed(&self) -> bool {
         self.attribute.type_id()
             == unsafe { TypeId::from_raw(mlirDenseTypedElementsAttrGetTypeID()) }
     }

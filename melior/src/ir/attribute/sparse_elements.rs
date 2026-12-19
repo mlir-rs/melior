@@ -20,7 +20,8 @@ impl<'c> SparseElementsAttribute<'c> {
     /// Its type must be a statically shaped ranked tensor or vector type. Its
     /// indices must be `i64` values of a shape `[N, rank]`, or `[N]` for a
     /// rank-1 type, that lie within the shape of the type. Its values must be
-    /// of a shape `[N]` and have the element type of the type.
+    /// of a shape `[N]` and have the element type of the type, which must be an
+    /// integer, index, float or complex type unless the values are strings.
     pub fn new(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
@@ -61,6 +62,8 @@ impl<'c> SparseElementsAttribute<'c> {
 
         DenseElementsAttribute::element_count(r#type)?;
 
+        let element_type = DenseElementsAttribute::shaped_element_type(r#type);
+
         if !IntegerType::try_from(DenseElementsAttribute::shaped_element_type(
             indices.r#type(),
         ))
@@ -70,11 +73,19 @@ impl<'c> SparseElementsAttribute<'c> {
                 r#type: "i64",
                 value: indices.r#type().to_string(),
             });
-        } else if DenseElementsAttribute::shaped_element_type(values.r#type())
-            != DenseElementsAttribute::shaped_element_type(r#type)
-        {
+        } else if DenseElementsAttribute::shaped_element_type(values.r#type()) != element_type {
             return Err(Error::ElementExpected {
                 r#type: "the same",
+                value: values.r#type().to_string(),
+            });
+        } else if values.is_typed()
+            && !(element_type.is_integer()
+                || element_type.is_index()
+                || element_type.is_float()
+                || element_type.is_complex())
+        {
+            return Err(Error::ElementExpected {
+                r#type: "integer, index, float or complex",
                 value: values.r#type().to_string(),
             });
         }
@@ -307,6 +318,27 @@ mod tests {
     }
 
     #[test]
+    fn new_with_string_values() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4x!tosa.mxint8>").unwrap(),
+                    parse_dense_elements(&context, "dense<[[0], [1]]> : tensor<2x1xi64>"),
+                    parse_dense_elements(&context, r#"dense<["a", "b"]> : tensor<2x!tosa.mxint8>"#),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(
+                &context,
+                r#"sparse<[[0], [1]], ["a", "b"]> : tensor<4x!tosa.mxint8>"#
+            )
+            .unwrap()
+        );
+    }
+
+    #[test]
     fn fail_to_create_with_invalid_type() {
         let context = create_test_context();
 
@@ -389,6 +421,27 @@ mod tests {
             Error::ElementExpected {
                 r#type: "the same",
                 value: "tensor<1xi64>".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_typed_values_of_non_numeric_element_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4x!tosa.mxint8>").unwrap(),
+                parse_dense_elements(&context, "dense<[[0], [1]]> : tensor<2x1xi64>"),
+                parse_dense_elements(
+                    &context,
+                    "dense<tensor<2x!tosa.mxint8> : [65 : i8, 66 : i8]>"
+                ),
+            )
+            .unwrap_err(),
+            Error::ElementExpected {
+                r#type: "integer, index, float or complex",
+                value: "tensor<2x!tosa.mxint8>".into(),
             }
         );
     }
