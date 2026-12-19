@@ -43,15 +43,15 @@ pub struct Operation<'c> {
 impl<'c> Operation<'c> {
     /// Parses an operation.
     ///
-    /// Returns `None` if the source cannot be parsed or does not contain
-    /// exactly one top-level operation. Operations without locations in the
-    /// source get file locations with the source name.
+    /// Returns `None` if the source contains a NUL byte, cannot be parsed, or
+    /// does not contain exactly one top-level operation. Operations without
+    /// locations in the source get file locations with the source name.
     ///
     /// On malformed sources, the MLIR parser can read memory out of bounds or
     /// crash, and so can uses of the objects it creates. Untrusted sources must
     /// not be parsed.
     pub fn parse(context: &'c Context, source: &str, source_name: &str) -> Option<Self> {
-        let source = CString::new(source).unwrap();
+        let source = CString::new(source).ok()?;
         let source = StringRef::from_c_str(&source);
 
         unsafe {
@@ -746,6 +746,18 @@ mod tests {
             Operation::parse(
                 &create_test_context(),
                 "func.func private @foo()\nfunc.func private @bar()",
+                "foo.mlir"
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn fail_to_parse_source_with_nul_byte() {
+        assert!(
+            Operation::parse(
+                &create_test_context(),
+                "func.func private @foo()\0",
                 "foo.mlir"
             )
             .is_none()
