@@ -753,6 +753,11 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_parse_invalid_operation() {
+        assert!(Operation::parse(&create_test_context(), "func.return", "foo.mlir").is_none());
+    }
+
+    #[test]
     fn fail_to_parse_source_with_nul_byte() {
         assert!(
             Operation::parse(
