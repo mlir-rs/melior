@@ -447,7 +447,7 @@ impl<'c> DenseElementsAttribute<'c> {
         Ok(())
     }
 
-    fn element_count(r#type: Type<'c>) -> Result<usize, Error> {
+    pub(crate) fn element_count(r#type: Type<'c>) -> Result<usize, Error> {
         if r#type.is_shaped() && unsafe { mlirShapedTypeHasStaticShape(r#type.to_raw()) } {
             (0..unsafe { mlirShapedTypeGetRank(r#type.to_raw()) })
                 .try_fold(1, |count: i64, index| {
@@ -467,7 +467,7 @@ impl<'c> DenseElementsAttribute<'c> {
         }
     }
 
-    fn shaped_element_type(r#type: Type<'c>) -> Type<'c> {
+    pub(crate) fn shaped_element_type(r#type: Type<'c>) -> Type<'c> {
         unsafe { Type::from_raw(mlirShapedTypeGetElementType(r#type.to_raw())) }
     }
 

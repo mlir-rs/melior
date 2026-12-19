@@ -1,11 +1,141 @@
-use super::{Attribute, AttributeLike};
-use crate::Error;
-use mlir_sys::MlirAttribute;
+use super::{Attribute, AttributeLike, DenseElementsAttribute};
+use crate::{
+    Error,
+    ir::{Type, TypeLike, r#type::IntegerType},
+};
+use mlir_sys::{
+    MlirAttribute, mlirShapedTypeGetDimSize, mlirShapedTypeGetRank,
+    mlirSparseElementsAttrGetIndices, mlirSparseElementsAttrGetValues, mlirSparseElementsAttribute,
+};
 
 /// A sparse elements attribute.
 #[derive(Clone, Copy, Hash)]
 pub struct SparseElementsAttribute<'c> {
     attribute: Attribute<'c>,
+}
+
+impl<'c> SparseElementsAttribute<'c> {
+    /// Creates a sparse elements attribute.
+    ///
+    /// Its type must be a statically shaped ranked tensor or vector type. Its
+    /// indices must be `i64` values of a shape `[N, rank]`, or `[N]` for a
+    /// rank-1 type, that lie within the shape of the type. Its values must be
+    /// of a shape `[N]` and have the element type of the type.
+    pub fn new(
+        r#type: Type<'c>,
+        indices: DenseElementsAttribute<'c>,
+        values: DenseElementsAttribute<'c>,
+    ) -> Result<Self, Error> {
+        Self::check(r#type, indices, values)?;
+
+        Ok(unsafe {
+            Self::from_raw(mlirSparseElementsAttribute(
+                r#type.to_raw(),
+                indices.to_raw(),
+                values.to_raw(),
+            ))
+        })
+    }
+
+    /// Returns indices.
+    pub fn indices(&self) -> DenseElementsAttribute<'c> {
+        unsafe { DenseElementsAttribute::from_raw(mlirSparseElementsAttrGetIndices(self.to_raw())) }
+    }
+
+    /// Returns values.
+    pub fn values(&self) -> DenseElementsAttribute<'c> {
+        unsafe { DenseElementsAttribute::from_raw(mlirSparseElementsAttrGetValues(self.to_raw())) }
+    }
+
+    fn check(
+        r#type: Type<'c>,
+        indices: DenseElementsAttribute<'c>,
+        values: DenseElementsAttribute<'c>,
+    ) -> Result<(), Error> {
+        if !(r#type.is_ranked_tensor() || r#type.is_vector()) {
+            return Err(Error::TypeExpected(
+                "ranked tensor or vector",
+                r#type.to_string(),
+            ));
+        }
+
+        DenseElementsAttribute::element_count(r#type)?;
+
+        if !IntegerType::try_from(DenseElementsAttribute::shaped_element_type(
+            indices.r#type(),
+        ))
+        .is_ok_and(|r#type| r#type.width() == 64 && r#type.is_signless())
+        {
+            return Err(Error::ElementExpected {
+                r#type: "i64",
+                value: indices.r#type().to_string(),
+            });
+        } else if DenseElementsAttribute::shaped_element_type(values.r#type())
+            != DenseElementsAttribute::shaped_element_type(r#type)
+        {
+            return Err(Error::ElementExpected {
+                r#type: "the same",
+                value: values.r#type().to_string(),
+            });
+        }
+
+        let shape = Self::shape(r#type);
+        let count = match Self::shape(indices.r#type())[..] {
+            [count, rank] if rank == shape.len() as i64 => count,
+            [count] if shape.len() == 1 => count,
+            _ => {
+                return Err(Error::TypeExpected(
+                    "sparse index",
+                    indices.r#type().to_string(),
+                ));
+            }
+        };
+        let [value_count] = Self::shape(values.r#type())[..] else {
+            return Err(Error::TypeExpected("rank-1", values.r#type().to_string()));
+        };
+
+        if value_count != count {
+            return Err(Error::CountMismatch {
+                name: "sparse value",
+                expected: count as usize,
+                actual: value_count as usize,
+            });
+        } else if indices.is_splat() && values.is_empty() {
+            return Err(Error::CountMismatch {
+                name: "sparse value",
+                expected: 1,
+                actual: 0,
+            });
+        }
+
+        let position_count = if indices.is_splat() {
+            shape.len()
+        } else {
+            indices.len()
+        };
+
+        (0..position_count)
+            .zip(shape.iter().cycle())
+            .try_for_each(|(position, &dimension)| {
+                let index = indices.i64_element(position)?;
+
+                if (0..dimension).contains(&index) {
+                    Ok(())
+                } else {
+                    Err(Error::PositionOutOfBounds {
+                        name: "sparse element",
+                        value: r#type.to_string(),
+                        index: index as usize,
+                    })
+                }
+            })
+    }
+
+    fn shape(r#type: Type<'c>) -> Vec<i64> {
+        (0..unsafe { mlirShapedTypeGetRank(r#type.to_raw()) })
+            .map(|index| unsafe { mlirShapedTypeGetDimSize(r#type.to_raw(), index as isize) })
+            .collect()
+    }
 }
 
 attribute_traits!(
@@ -23,7 +153,392 @@ class_functions!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test::create_test_context;
+    use crate::{Context, test::create_test_context};
+    use pretty_assertions::{assert_eq, assert_ne};
+
+    fn parse_dense_elements<'c>(context: &'c Context, source: &str) -> DenseElementsAttribute<'c> {
+        Attribute::parse(context, source)
+            .unwrap()
+            .try_into()
+            .unwrap()
+    }
+
+    #[test]
+    fn new() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    parse_dense_elements(&context, "dense<[[1], [3]]> : tensor<2x1xi64>"),
+                    parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : tensor<4xi32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_vector() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "vector<4xi32>").unwrap(),
+                    parse_dense_elements(&context, "dense<[[1], [3]]> : tensor<2x1xi64>"),
+                    parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : vector<4xi32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_rank_1_indices() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    parse_dense_elements(&context, "dense<[1, 3]> : tensor<2xi64>"),
+                    parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<[1, 3], [5, 7]> : tensor<4xi32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_rank_2_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<2x3xf32>").unwrap(),
+                    parse_dense_elements(&context, "dense<[[0, 1], [1, 2]]> : tensor<2x2xi64>"),
+                    parse_dense_elements(&context, "dense<[1.0, 2.0]> : tensor<2xf32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(
+                &context,
+                "sparse<[[0, 1], [1, 2]], [1.0, 2.0]> : tensor<2x3xf32>"
+            )
+            .unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_rank_0_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<i32>").unwrap(),
+                    parse_dense_elements(&context, "dense<> : tensor<1x0xi64>"),
+                    parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<[[]], [5]> : tensor<i32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_without_elements() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    parse_dense_elements(&context, "dense<> : tensor<0x1xi64>"),
+                    parse_dense_elements(&context, "dense<> : tensor<0xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<> : tensor<4xi32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_splat_indices() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    parse_dense_elements(&context, "dense<1> : tensor<2x1xi64>"),
+                    parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+                )
+                .unwrap()
+            ),
+            Attribute::parse(&context, "sparse<[[1], [1]], [5, 7]> : tensor<4xi32>").unwrap()
+        );
+    }
+
+    #[test]
+    fn new_with_many_splat_indices() {
+        let context = create_test_context();
+        let indices =
+            parse_dense_elements(&context, "dense<1> : tensor<9223372036854775807x1xi64>");
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    indices,
+                    parse_dense_elements(&context, "dense<5> : tensor<9223372036854775807xi32>"),
+                )
+                .unwrap()
+                .indices()
+            ),
+            indices.into()
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_invalid_type() {
+        let context = create_test_context();
+
+        for r#type in ["i32", "tensor<*xi32>", "memref<4xi32>"] {
+            assert_eq!(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, r#type).unwrap(),
+                    parse_dense_elements(&context, "dense<[[1]]> : tensor<1x1xi64>"),
+                    parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+                )
+                .unwrap_err(),
+                Error::TypeExpected("ranked tensor or vector", r#type.into())
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_create_with_dynamic_shape() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<?xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1]]> : tensor<1x1xi64>"),
+                parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+            )
+            .unwrap_err(),
+            Error::TypeExpected("statically shaped", "tensor<?xi32>".into())
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_uncountable_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<9223372036854775807x2xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1, 1]]> : tensor<1x2xi64>"),
+                parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+            )
+            .unwrap_err(),
+            Error::TypeExpected("countable", "tensor<9223372036854775807x2xi32>".into())
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_non_i64_indices() {
+        let context = create_test_context();
+
+        for r#type in ["i32", "si64", "ui64", "index"] {
+            let indices_type = format!("tensor<1x1x{type}>");
+
+            assert_eq!(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, "tensor<4xi32>").unwrap(),
+                    parse_dense_elements(&context, &format!("dense<[[1]]> : {indices_type}")),
+                    parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+                )
+                .unwrap_err(),
+                Error::ElementExpected {
+                    r#type: "i64",
+                    value: indices_type,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_create_with_values_of_another_element_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1]]> : tensor<1x1xi64>"),
+                parse_dense_elements(&context, "dense<[5]> : tensor<1xi64>"),
+            )
+            .unwrap_err(),
+            Error::ElementExpected {
+                r#type: "the same",
+                value: "tensor<1xi64>".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_invalid_index_shape() {
+        let context = create_test_context();
+
+        for (r#type, indices) in [
+            ("tensor<4xi32>", "dense<1> : tensor<i64>"),
+            ("tensor<4xi32>", "dense<[[1, 1]]> : tensor<1x2xi64>"),
+            ("tensor<4xi32>", "dense<[[[1]]]> : tensor<1x1x1xi64>"),
+            ("tensor<2x3xi32>", "dense<[1]> : tensor<1xi64>"),
+            ("tensor<2x3xi32>", "dense<[[1]]> : tensor<1x1xi64>"),
+        ] {
+            let indices = parse_dense_elements(&context, indices);
+
+            assert_eq!(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, r#type).unwrap(),
+                    indices,
+                    parse_dense_elements(&context, "dense<[5]> : tensor<1xi32>"),
+                )
+                .unwrap_err(),
+                Error::TypeExpected("sparse index", indices.r#type().to_string())
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_create_with_invalid_value_shape() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1]]> : tensor<1x1xi64>"),
+                parse_dense_elements(&context, "dense<[[5]]> : tensor<1x1xi32>"),
+            )
+            .unwrap_err(),
+            Error::TypeExpected("rank-1", "tensor<1x1xi32>".into())
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_mismatched_value_count() {
+        let context = create_test_context();
+
+        assert_eq!(
+            SparseElementsAttribute::new(
+                Type::parse(&context, "tensor<4xi32>").unwrap(),
+                parse_dense_elements(&context, "dense<[[1], [3]]> : tensor<2x1xi64>"),
+                parse_dense_elements(&context, "dense<[5, 7, 9]> : tensor<3xi32>"),
+            )
+            .unwrap_err(),
+            Error::CountMismatch {
+                name: "sparse value",
+                expected: 2,
+                actual: 3,
+            }
+        );
+    }
+
+    #[test]
+    fn fail_to_create_with_empty_splat_indices() {
+        let context = create_test_context();
+
+        for (r#type, indices) in [
+            ("tensor<4xi32>", "dense<1> : tensor<0x1xi64>"),
+            ("tensor<i32>", "dense<1> : tensor<0x0xi64>"),
+        ] {
+            assert_eq!(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, r#type).unwrap(),
+                    parse_dense_elements(&context, indices),
+                    parse_dense_elements(&context, "dense<> : tensor<0xi32>"),
+                )
+                .unwrap_err(),
+                Error::CountMismatch {
+                    name: "sparse value",
+                    expected: 1,
+                    actual: 0,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_create_with_out_of_bounds_index() {
+        let context = create_test_context();
+
+        for (r#type, indices, index) in [
+            ("tensor<4xi32>", "dense<[[1], [4]]> : tensor<2x1xi64>", 4),
+            ("tensor<4xi32>", "dense<[[-1], [1]]> : tensor<2x1xi64>", -1),
+            ("tensor<4xi32>", "dense<4> : tensor<2x1xi64>", 4),
+            (
+                "tensor<2x3xi32>",
+                "dense<[[0, 1], [1, 3]]> : tensor<2x2xi64>",
+                3,
+            ),
+        ] {
+            assert_eq!(
+                SparseElementsAttribute::new(
+                    Type::parse(&context, r#type).unwrap(),
+                    parse_dense_elements(&context, indices),
+                    parse_dense_elements(&context, "dense<[5, 7]> : tensor<2xi32>"),
+                )
+                .unwrap_err(),
+                Error::PositionOutOfBounds {
+                    name: "sparse element",
+                    value: r#type.into(),
+                    index: index as usize,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn indices() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::try_from(
+                    Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : tensor<4xi32>")
+                        .unwrap()
+                )
+                .unwrap()
+                .indices()
+            ),
+            Attribute::parse(&context, "dense<[[1], [3]]> : tensor<2x1xi64>").unwrap()
+        );
+    }
+
+    #[test]
+    fn values() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                SparseElementsAttribute::try_from(
+                    Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : tensor<4xi32>")
+                        .unwrap()
+                )
+                .unwrap()
+                .values()
+            ),
+            Attribute::parse(&context, "dense<[5, 7]> : tensor<2xi32>").unwrap()
+        );
+    }
 
     #[test]
     fn static_type_id() {
