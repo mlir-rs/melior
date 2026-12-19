@@ -448,20 +448,24 @@ impl<'c> DenseElementsAttribute<'c> {
     }
 
     pub(crate) fn element_count(r#type: Type<'c>) -> Result<usize, Error> {
-        if r#type.is_shaped() && unsafe { mlirShapedTypeHasStaticShape(r#type.to_raw()) } {
-            (0..unsafe { mlirShapedTypeGetRank(r#type.to_raw()) })
-                .try_fold(1, |count: i64, index| {
-                    let dimension =
-                        unsafe { mlirShapedTypeGetDimSize(r#type.to_raw(), index as isize) };
+        Self::static_shape(r#type)?
+            .into_iter()
+            .try_fold(1, |count: i64, dimension| {
+                if dimension < 0 {
+                    None
+                } else {
+                    count.checked_mul(dimension)
+                }
+            })
+            .and_then(|count| usize::try_from(count).ok())
+            .ok_or_else(|| Error::TypeExpected("countable", r#type.to_string()))
+    }
 
-                    if dimension < 0 {
-                        None
-                    } else {
-                        count.checked_mul(dimension)
-                    }
-                })
-                .and_then(|count| usize::try_from(count).ok())
-                .ok_or_else(|| Error::TypeExpected("countable", r#type.to_string()))
+    pub(crate) fn static_shape(r#type: Type<'c>) -> Result<Vec<i64>, Error> {
+        if r#type.is_shaped() && unsafe { mlirShapedTypeHasStaticShape(r#type.to_raw()) } {
+            Ok((0..unsafe { mlirShapedTypeGetRank(r#type.to_raw()) })
+                .map(|index| unsafe { mlirShapedTypeGetDimSize(r#type.to_raw(), index as isize) })
+                .collect())
         } else {
             Err(Error::TypeExpected("statically shaped", r#type.to_string()))
         }

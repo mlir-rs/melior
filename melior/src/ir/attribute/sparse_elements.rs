@@ -7,8 +7,8 @@ use crate::{
     },
 };
 use mlir_sys::{
-    MlirAttribute, mlirShapedTypeGetDimSize, mlirShapedTypeGetElementType, mlirShapedTypeGetRank,
-    mlirSparseElementsAttrGetIndices, mlirSparseElementsAttrGetValues, mlirSparseElementsAttribute,
+    MlirAttribute, mlirShapedTypeGetElementType, mlirSparseElementsAttrGetIndices,
+    mlirSparseElementsAttrGetValues, mlirSparseElementsAttribute,
 };
 
 /// A sparse elements attribute.
@@ -25,13 +25,18 @@ impl<'c> SparseElementsAttribute<'c> {
     /// `[N]` for a rank-1 type, that lie within the shape of the type. Its
     /// values must be a tensor of a shape `[N]` and the element type of the
     /// type, which must be an integer, index, float or complex type unless the
-    /// values are strings.
+    /// values are strings. Splat indices need at least one value.
     pub fn new(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
         values: DenseElementsAttribute<'c>,
     ) -> Result<Self, Error> {
-        Self::check(r#type, indices, values)?;
+        Self::check_types(r#type, indices, values)?;
+        Self::check_indices(
+            r#type,
+            indices,
+            Self::check_shapes(r#type, indices, values)?,
+        )?;
 
         Ok(unsafe {
             Self::from_raw(mlirSparseElementsAttribute(
@@ -52,7 +57,7 @@ impl<'c> SparseElementsAttribute<'c> {
         unsafe { DenseElementsAttribute::from_raw(mlirSparseElementsAttrGetValues(self.to_raw())) }
     }
 
-    fn check(
+    fn check_types(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
         values: DenseElementsAttribute<'c>,
@@ -92,9 +97,17 @@ impl<'c> SparseElementsAttribute<'c> {
             });
         }
 
-        let shape = Self::shape(r#type);
-        let count = match Self::shape(indices.r#type())[..] {
-            [count, rank] if rank == shape.len() as i64 => count,
+        Ok(())
+    }
+
+    fn check_shapes(
+        r#type: Type<'c>,
+        indices: DenseElementsAttribute<'c>,
+        values: DenseElementsAttribute<'c>,
+    ) -> Result<usize, Error> {
+        let shape = DenseElementsAttribute::static_shape(r#type)?;
+        let count = match DenseElementsAttribute::static_shape(indices.r#type())?[..] {
+            [count, rank] if rank as usize == shape.len() => count,
             [count] if shape.len() == 1 => count,
             _ => {
                 return Err(Error::TypeExpected(
@@ -103,8 +116,11 @@ impl<'c> SparseElementsAttribute<'c> {
                 ));
             }
         };
-        let [value_count] = Self::shape(values.r#type())[..] else {
-            return Err(Error::TypeExpected("rank-1", values.r#type().to_string()));
+        let [value_count] = DenseElementsAttribute::static_shape(values.r#type())?[..] else {
+            return Err(Error::TypeExpected(
+                "sparse value",
+                values.r#type().to_string(),
+            ));
         };
 
         if value_count != count {
@@ -121,33 +137,29 @@ impl<'c> SparseElementsAttribute<'c> {
             });
         }
 
-        let position_count = if indices.is_splat() {
-            shape.len()
-        } else {
-            indices.len()
-        };
+        Ok(count as usize)
+    }
 
-        (0..position_count)
-            .zip(shape.iter().cycle())
-            .try_for_each(|(position, &dimension)| {
-                let index = indices.i64_element(position)?;
+    fn check_indices(
+        r#type: Type<'c>,
+        indices: DenseElementsAttribute<'c>,
+        count: usize,
+    ) -> Result<(), Error> {
+        let shape = DenseElementsAttribute::static_shape(r#type)?;
 
-                if (0..dimension).contains(&index) {
+        (0..if indices.is_splat() { 1 } else { count }).try_for_each(|row| {
+            shape.iter().enumerate().try_for_each(|(dimension, &size)| {
+                if (0..size).contains(&indices.i64_element(row * shape.len() + dimension)?) {
                     Ok(())
                 } else {
                     Err(Error::PositionOutOfBounds {
-                        name: "sparse element",
+                        name: "sparse index",
                         value: r#type.to_string(),
-                        index: index as usize,
+                        index: row,
                     })
                 }
             })
-    }
-
-    fn shape(r#type: Type<'c>) -> Vec<i64> {
-        (0..unsafe { mlirShapedTypeGetRank(r#type.to_raw()) })
-            .map(|index| unsafe { mlirShapedTypeGetDimSize(r#type.to_raw(), index as isize) })
-            .collect()
+        })
     }
 }
 
@@ -514,7 +526,7 @@ mod tests {
                 parse_dense_elements(&context, "dense<[[5]]> : tensor<1x1xi32>"),
             )
             .unwrap_err(),
-            Error::TypeExpected("rank-1", "tensor<1x1xi32>".into())
+            Error::TypeExpected("sparse value", "tensor<1x1xi32>".into())
         );
     }
 
@@ -565,14 +577,14 @@ mod tests {
     fn fail_to_create_with_out_of_bounds_index() {
         let context = create_test_context();
 
-        for (r#type, indices, index) in [
-            ("tensor<4xi32>", "dense<[[1], [4]]> : tensor<2x1xi64>", 4),
-            ("tensor<4xi32>", "dense<[[-1], [1]]> : tensor<2x1xi64>", -1),
-            ("tensor<4xi32>", "dense<4> : tensor<2x1xi64>", 4),
+        for (r#type, indices, row) in [
+            ("tensor<4xi32>", "dense<[[1], [4]]> : tensor<2x1xi64>", 1),
+            ("tensor<4xi32>", "dense<[[-1], [1]]> : tensor<2x1xi64>", 0),
+            ("tensor<4xi32>", "dense<4> : tensor<2x1xi64>", 0),
             (
                 "tensor<2x3xi32>",
                 "dense<[[0, 1], [1, 3]]> : tensor<2x2xi64>",
-                3,
+                1,
             ),
         ] {
             assert_eq!(
@@ -583,9 +595,9 @@ mod tests {
                 )
                 .unwrap_err(),
                 Error::PositionOutOfBounds {
-                    name: "sparse element",
+                    name: "sparse index",
                     value: r#type.into(),
-                    index: index as usize,
+                    index: row,
                 }
             );
         }
