@@ -10,8 +10,8 @@ use melior::{
         AffineExpr, AffineMap, Attribute, Block, BlockLike, Location, Module, Operation,
         OperationRef, Region, RegionLike, Type, TypeLike, Value, ValueLike,
         attribute::{
-            DenseElementsAttribute, FloatAttribute, IntegerAttribute, StringAttribute,
-            TypeAttribute,
+            AffineMapAttribute, DenseElementsAttribute, FloatAttribute, IntegerAttribute,
+            StringAttribute, TypeAttribute,
         },
         operation::OperationLike,
         r#type::{DimSize, FunctionType, MemRefType, RankedTensorType, ShapedTypeLike},
@@ -161,18 +161,16 @@ fn lower_constant<'c>(operation: OperationRef<'c, '_>, rewriter: &PatternRewrite
                 constant.into(),
                 alloc,
                 &[],
-                affine_map_attribute(
+                AffineMapAttribute::new(AffineMap::new(
                     context,
-                    AffineMap::new(
-                        context,
-                        0,
-                        0,
-                        &unravel_index(index, &shape)
-                            .into_iter()
-                            .map(|index| AffineExpr::constant(context, index as i64))
-                            .collect::<Vec<_>>(),
-                    ),
-                ),
+                    0,
+                    0,
+                    &unravel_index(index, &shape)
+                        .into_iter()
+                        .map(|index| AffineExpr::constant(context, index as i64))
+                        .collect::<Vec<_>>(),
+                ))
+                .into(),
                 location,
             )
             .into(),
@@ -301,8 +299,8 @@ fn lower_to_loops<'c, 'a>(
                         &[],
                         &[],
                         region,
-                        affine_map_attribute(context, AffineMap::constant(context, 0)),
-                        affine_map_attribute(context, AffineMap::constant(context, size as i64)),
+                        AffineMapAttribute::new(AffineMap::constant(context, 0)).into(),
+                        AffineMapAttribute::new(AffineMap::constant(context, size as i64)).into(),
                         IntegerAttribute::new(index_type, 1),
                         location,
                     )
@@ -328,7 +326,7 @@ fn lower_to_loops<'c, 'a>(
             element,
             alloc,
             &induction_variables,
-            affine_map_attribute(context, AffineMap::multi_dim_identity(context, shape.len())),
+            AffineMapAttribute::new(AffineMap::multi_dim_identity(context, shape.len())).into(),
             location,
         )
         .into(),
@@ -352,10 +350,8 @@ fn load_element<'c, 'a>(
                 MemRefType::try_from(memref.r#type()).ok()?.element(),
                 memref,
                 indices,
-                affine_map_attribute(
-                    context,
-                    AffineMap::multi_dim_identity(context, indices.len()),
-                ),
+                AffineMapAttribute::new(AffineMap::multi_dim_identity(context, indices.len()))
+                    .into(),
                 location,
             )
             .into(),
@@ -411,10 +407,6 @@ fn allocate_result<'c, 'a>(
     rewriter.set_insertion_point_before(operation);
 
     Some((alloc, shape))
-}
-
-fn affine_map_attribute<'c>(context: &'c Context, map: AffineMap<'c>) -> Attribute<'c> {
-    Attribute::parse(context, &format!("affine_map<{map}>")).expect("valid affine map attribute")
 }
 
 // Only the main function is lowered as the other ones are expected to be
