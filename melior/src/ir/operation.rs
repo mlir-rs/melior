@@ -14,8 +14,10 @@ pub use self::{
 use crate::{
     Error,
     context::Context,
+    string_ref::StringRef,
     utility::{collect_bytes_callback, print_callback, print_string_callback},
 };
+use alloc::ffi::CString;
 use core::{
     cell::Cell,
     ffi::c_void,
@@ -28,7 +30,8 @@ use core::{
     mem::{forget, transmute},
 };
 use mlir_sys::{
-    MlirOperation, mlirOperationClone, mlirOperationDestroy, mlirOperationEqual, mlirOperationPrint,
+    MlirOperation, mlirOperationClone, mlirOperationCreateParse, mlirOperationDestroy,
+    mlirOperationEqual, mlirOperationPrint,
 };
 
 /// An operation.
@@ -37,7 +40,29 @@ pub struct Operation<'c> {
     _context: PhantomData<Cell<&'c Context>>,
 }
 
-impl Operation<'_> {
+impl<'c> Operation<'c> {
+    /// Parses an operation.
+    ///
+    /// Returns `None` if the source cannot be parsed or does not contain
+    /// exactly one top-level operation. Operations without locations in the
+    /// source get file locations with the source name.
+    ///
+    /// On malformed sources, the MLIR parser can read memory out of bounds or
+    /// crash, and so can uses of the objects it creates. Untrusted sources must
+    /// not be parsed.
+    pub fn parse(context: &'c Context, source: &str, source_name: &str) -> Option<Self> {
+        let source = CString::new(source).unwrap();
+        let source = StringRef::from_c_str(&source);
+
+        unsafe {
+            Self::from_option_raw(mlirOperationCreateParse(
+                context.to_raw(),
+                source.to_raw(),
+                StringRef::new(source_name).to_raw(),
+            ))
+        }
+    }
+
     /// Creates an operation from a raw object.
     ///
     /// # Safety
@@ -661,6 +686,70 @@ mod tests {
         OperationBuilder::new("foo", Location::unknown(&context))
             .build()
             .unwrap();
+    }
+
+    #[test]
+    fn parse() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Operation::parse(&context, "func.func private @foo()", "foo.mlir")
+                .unwrap()
+                .to_string(),
+            "func.func private @foo()\n"
+        );
+    }
+
+    #[test]
+    fn parse_with_source_name() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Operation::parse(&context, "func.func private @foo()", "foo.mlir")
+                .unwrap()
+                .location(),
+            Location::new(&context, "foo.mlir", 1, 1)
+        );
+    }
+
+    #[test]
+    fn parse_without_reading_beyond_source() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Operation::parse(
+                &context,
+                "func.func private @foo() -> i3264"
+                    .strip_suffix("64")
+                    .unwrap(),
+                "foo.mlir"
+            )
+            .unwrap()
+            .to_string(),
+            "func.func private @foo() -> i32\n"
+        );
+    }
+
+    #[test]
+    fn fail_to_parse_invalid_syntax() {
+        assert!(Operation::parse(&create_test_context(), "func.func", "foo.mlir").is_none());
+    }
+
+    #[test]
+    fn fail_to_parse_empty_source() {
+        assert!(Operation::parse(&create_test_context(), "", "foo.mlir").is_none());
+    }
+
+    #[test]
+    fn fail_to_parse_two_operations() {
+        assert!(
+            Operation::parse(
+                &create_test_context(),
+                "func.func private @foo()\nfunc.func private @bar()",
+                "foo.mlir"
+            )
+            .is_none()
+        );
     }
 
     #[test]
