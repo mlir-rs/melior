@@ -18,8 +18,9 @@ use mlir_sys::{
     mlirLocationFromAttribute, mlirLocationFusedGet, mlirLocationFusedGetLocations,
     mlirLocationFusedGetMetadata, mlirLocationFusedGetNumLocations, mlirLocationGetAttribute,
     mlirLocationGetContext, mlirLocationIsACallSite, mlirLocationIsAFileLineColRange,
-    mlirLocationIsAFused, mlirLocationIsAName, mlirLocationNameGet, mlirLocationNameGetChildLoc,
-    mlirLocationNameGetName, mlirLocationPrint, mlirLocationUnknownGet,
+    mlirLocationIsAFused, mlirLocationIsAName, mlirLocationIsAUnknown, mlirLocationNameGet,
+    mlirLocationNameGetChildLoc, mlirLocationNameGetName, mlirLocationPrint,
+    mlirLocationUnknownGet,
 };
 
 /// A location
@@ -120,6 +121,11 @@ impl<'c> Location<'c> {
     /// Returns `true` if this location is a name location.
     pub fn is_name(&self) -> bool {
         unsafe { mlirLocationIsAName(self.raw) }
+    }
+
+    /// Returns `true` if this location is an unknown location.
+    pub fn is_unknown(&self) -> bool {
+        unsafe { mlirLocationIsAUnknown(self.raw) }
     }
 
     /// Returns the callee of a call site location.
@@ -366,6 +372,14 @@ mod tests {
         let loc = Location::name(&context, "foo", Location::unknown(&context));
         assert!(loc.is_name());
         assert!(!Location::unknown(&context).is_name());
+    }
+
+    #[test]
+    fn is_unknown() {
+        let context = Context::new();
+
+        assert!(Location::unknown(&context).is_unknown());
+        assert!(!Location::new(&context, "foo", 42, 42).is_unknown());
     }
 
     #[test]
