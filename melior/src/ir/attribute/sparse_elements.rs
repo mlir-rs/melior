@@ -399,6 +399,7 @@ mod tests {
         );
     }
 
+    // spell-checker: disable
     #[test]
     fn new_with_complex_values() {
         let context = create_test_context();
@@ -423,6 +424,7 @@ mod tests {
             "sparse<[[0], [1]], [(1.000000e+00,2.000000e+00), (3.000000e+00,4.000000e+00)]> : tensor<4xcomplex<f32>>"
         );
     }
+    // spell-checker: enable
 
     #[test]
     fn new_with_string_values() {
