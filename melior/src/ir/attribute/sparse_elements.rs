@@ -416,14 +416,15 @@ mod tests {
         );
     }
 
-    // spell-checker: disable
     #[test]
     fn new_with_complex_values() {
         let context = create_test_context();
         let attribute = create_sparse_elements(
             &context,
+            // spell-checker: disable-next-line
             "tensor<4xcomplex<f32>>",
             "dense<[[0], [1]]> : tensor<2x1xi64>",
+            // spell-checker: disable-next-line
             "dense<[(1.0, 2.0), (3.0, 4.0)]> : tensor<2xcomplex<f32>>",
         )
         .unwrap();
@@ -432,16 +433,17 @@ mod tests {
             Attribute::from(attribute),
             Attribute::parse(
                 &context,
+                // spell-checker: disable-next-line
                 "sparse<[[0], [1]], [(1.0, 2.0), (3.0, 4.0)]> : tensor<4xcomplex<f32>>"
             )
             .unwrap()
         );
         assert_eq!(
             attribute.to_string(),
+            // spell-checker: disable-next-line
             "sparse<[[0], [1]], [(1.000000e+00,2.000000e+00), (3.000000e+00,4.000000e+00)]> : tensor<4xcomplex<f32>>"
         );
     }
-    // spell-checker: enable
 
     #[test]
     fn new_with_string_values() {
