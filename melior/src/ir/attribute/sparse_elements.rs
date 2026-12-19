@@ -32,11 +32,8 @@ impl<'c> SparseElementsAttribute<'c> {
         values: DenseElementsAttribute<'c>,
     ) -> Result<Self, Error> {
         Self::check_types(r#type, indices, values)?;
-        Self::check_indices(
-            r#type,
-            indices,
-            Self::check_shapes(r#type, indices, values)?,
-        )?;
+        Self::check_shapes(r#type, indices, values)?;
+        Self::check_indices(r#type, indices)?;
 
         Ok(unsafe {
             Self::from_raw(mlirSparseElementsAttribute(
@@ -104,7 +101,7 @@ impl<'c> SparseElementsAttribute<'c> {
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
         values: DenseElementsAttribute<'c>,
-    ) -> Result<usize, Error> {
+    ) -> Result<(), Error> {
         let shape = DenseElementsAttribute::static_shape(r#type)?;
         let count = match DenseElementsAttribute::static_shape(indices.r#type())?[..] {
             [count, rank] if rank as usize == shape.len() => count,
@@ -137,29 +134,32 @@ impl<'c> SparseElementsAttribute<'c> {
             });
         }
 
-        Ok(count as usize)
+        Ok(())
     }
 
-    fn check_indices(
-        r#type: Type<'c>,
-        indices: DenseElementsAttribute<'c>,
-        count: usize,
-    ) -> Result<(), Error> {
+    fn check_indices(r#type: Type<'c>, indices: DenseElementsAttribute<'c>) -> Result<(), Error> {
         let shape = DenseElementsAttribute::static_shape(r#type)?;
 
-        (0..if indices.is_splat() { 1 } else { count }).try_for_each(|row| {
-            shape.iter().enumerate().try_for_each(|(dimension, &size)| {
-                if (0..size).contains(&indices.i64_element(row * shape.len() + dimension)?) {
+        shape
+            .iter()
+            .cycle()
+            .take(if indices.is_splat() {
+                shape.len()
+            } else {
+                indices.len()
+            })
+            .enumerate()
+            .try_for_each(|(position, &size)| {
+                if (0..size).contains(&indices.i64_element(position)?) {
                     Ok(())
                 } else {
                     Err(Error::PositionOutOfBounds {
                         name: "sparse index",
                         value: r#type.to_string(),
-                        index: row,
+                        index: position / shape.len(),
                     })
                 }
             })
-        })
     }
 }
 
@@ -396,6 +396,23 @@ mod tests {
             .unwrap()
             .to_string(),
             "sparse<1, 5> : tensor<4xi32>"
+        );
+    }
+
+    #[test]
+    fn new_with_many_indices_of_rank_0_type() {
+        let context = create_test_context();
+
+        assert_eq!(
+            create_sparse_elements(
+                &context,
+                "tensor<i32>",
+                "dense<> : tensor<9223372036854775807x0xi64>",
+                "dense<5> : tensor<9223372036854775807xi32>",
+            )
+            .unwrap()
+            .to_string(),
+            "sparse<> : tensor<i32>"
         );
     }
 
