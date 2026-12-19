@@ -1,5 +1,5 @@
 use super::TypeLike;
-use crate::{Context, Error, StringRef, ir::Type};
+use crate::{Context, Error, StringRef, dialect::Dialect, ir::Type};
 use core::str::Utf8Error;
 use mlir_sys::{
     MlirType, mlirOpaqueTypeGet, mlirOpaqueTypeGetData, mlirOpaqueTypeGetDialectNamespace,
@@ -17,12 +17,7 @@ impl<'c> OpaqueType<'c> {
     /// Its context must allow unregistered dialects. Its data is printed as it
     /// is and must be a well-formed body of a dialect type.
     pub fn new(context: &'c Context, dialect_namespace: &str, data: &str) -> Result<Self, Error> {
-        if !(dialect_namespace
-            .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_')
-            && dialect_namespace.chars().all(|character| {
-                character.is_ascii_alphanumeric() || matches!(character, '_' | '$')
-            }))
-        {
+        if !Dialect::is_valid_namespace(dialect_namespace) {
             Err(Error::DialectNamespaceExpected(dialect_namespace.into()))
         } else if !context.allow_unregistered_dialects() {
             Err(Error::UnregisteredDialectsNotAllowed)

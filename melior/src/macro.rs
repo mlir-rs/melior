@@ -75,7 +75,7 @@ macro_rules! type_traits_without_try_from {
 macro_rules! attribute_traits_without_try_from {
     ($name:ident) => {
         impl<'c> $name<'c> {
-            unsafe fn from_raw(raw: MlirAttribute) -> Self {
+            pub(crate) unsafe fn from_raw(raw: MlirAttribute) -> Self {
                 Self {
                     attribute: unsafe { Attribute::from_raw(raw) },
                 }
