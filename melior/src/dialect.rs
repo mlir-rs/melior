@@ -59,6 +59,13 @@ impl<'c> Dialect<'c> {
         unsafe { mlirDialectIsAExtensibleDialect(self.raw) }
     }
 
+    pub(crate) fn is_valid_namespace(namespace: &str) -> bool {
+        namespace.starts_with(|character: char| character.is_ascii_alphabetic() || character == '_')
+            && namespace.chars().all(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '_' | '$')
+            })
+    }
+
     /// Creates a dialect from a raw object.
     ///
     /// # Safety
