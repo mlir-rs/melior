@@ -165,6 +165,7 @@ mod tests {
         let engine = ExecutionEngine::new(&module, 0, &[], false, false).unwrap();
         let counter = engine.lookup("counter") as *const i32;
 
+        assert!(!counter.is_null());
         assert_eq!(unsafe { *counter }, 0);
 
         unsafe { engine.initialize() };
@@ -201,7 +202,10 @@ mod tests {
         unsafe { engine.initialize() };
         unsafe { engine.initialize() };
 
-        assert_eq!(unsafe { *(engine.lookup("counter") as *const i32) }, 1);
+        let counter = engine.lookup("counter") as *const i32;
+
+        assert!(!counter.is_null());
+        assert_eq!(unsafe { *counter }, 1);
     }
 
     #[test]
@@ -241,6 +245,19 @@ mod tests {
 
         assert_eq!(argument, 42);
         assert_eq!(result, 84);
+    }
+
+    #[test]
+    fn lookup_packed_null() {
+        let context = create_test_context();
+        let module = Module::new(Location::unknown(&context));
+
+        assert!(
+            ExecutionEngine::new(&module, 2, &[], false, false)
+                .unwrap()
+                .lookup_packed("foo")
+                .is_null()
+        );
     }
 
     #[test]
@@ -328,18 +345,5 @@ mod tests {
             ExecutionEngine::new(&module, 2, &[], false, false),
             Err(Error::ExecutionEngineCreation)
         ));
-    }
-
-    #[test]
-    fn fail_to_lookup_packed_function() {
-        let context = create_test_context();
-        let module = Module::new(Location::unknown(&context));
-
-        assert!(
-            ExecutionEngine::new(&module, 2, &[], false, false)
-                .unwrap()
-                .lookup_packed("foo")
-                .is_null()
-        );
     }
 }
