@@ -450,11 +450,11 @@ impl<'c> DenseElementsAttribute<'c> {
     pub(crate) fn element_count(r#type: Type<'c>) -> Result<usize, Error> {
         Self::static_shape(r#type)?
             .into_iter()
-            .try_fold(1, |count: i64, dimension| {
-                if dimension < 0 {
+            .try_fold(1, |count: i64, size| {
+                if size < 0 {
                     None
                 } else {
-                    count.checked_mul(dimension)
+                    count.checked_mul(size)
                 }
             })
             .and_then(|count| usize::try_from(count).ok())
