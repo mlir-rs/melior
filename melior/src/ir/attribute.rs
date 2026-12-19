@@ -240,6 +240,30 @@ mod tests {
     }
 
     #[test]
+    fn dialect() {
+        let context = Context::new();
+
+        assert_eq!(
+            Attribute::unit(&context).dialect().namespace().unwrap(),
+            "builtin"
+        );
+    }
+
+    #[test]
+    fn dialect_of_llvm_attribute() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::parse(&context, "#llvm.linkage<internal>")
+                .unwrap()
+                .dialect()
+                .namespace()
+                .unwrap(),
+            "llvm"
+        );
+    }
+
+    #[test]
     fn is_array() {
         let context = create_test_context();
         assert!(Attribute::parse(&context, "[]").unwrap().is_array());
