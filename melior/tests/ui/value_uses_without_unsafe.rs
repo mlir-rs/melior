@@ -20,7 +20,7 @@ fn main() {
             .unwrap(),
     );
 
-    let _ = operation.operand_use(0);
+    let _ = operation.operation_operand(0);
     let _ = value.first_use();
     let _ = value.uses();
     value.replace_all_uses_with(replacement);

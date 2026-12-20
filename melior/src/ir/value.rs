@@ -120,7 +120,10 @@ mod tests {
 
         assert_eq!(
             unsafe { right.first_use() }.unwrap().to_raw().ptr,
-            unsafe { operation.operand_use(1) }.unwrap().to_raw().ptr
+            unsafe { operation.operation_operand(1) }
+                .unwrap()
+                .to_raw()
+                .ptr
         );
     }
 
