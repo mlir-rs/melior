@@ -54,6 +54,7 @@ impl<'c> SparseElementsAttribute<'c> {
         unsafe { DenseElementsAttribute::from_raw(mlirSparseElementsAttrGetValues(self.to_raw())) }
     }
 
+    // TODO Avoid flattening all sparse indices on every element lookup.
     elements_attribute_functions!("sparse element index");
 
     fn check_types(
