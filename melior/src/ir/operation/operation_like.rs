@@ -107,12 +107,12 @@ pub trait OperationLike<'c: 'a, 'a>: Copy + Display + 'a {
             .map(move |index| self.operand(index).expect("valid operand index"))
     }
 
-    /// Returns the use at an operand position.
+    /// Returns an operation operand at a position.
     ///
     /// # Safety
     ///
     /// The requirements of [`OperationOperand`] must hold.
-    unsafe fn operand_use(self, index: usize) -> Result<OperationOperand<'c, 'a>, Error> {
+    unsafe fn operation_operand(self, index: usize) -> Result<OperationOperand<'c, 'a>, Error> {
         if index < self.operand_count() {
             Ok(unsafe {
                 OperationOperand::from_raw(mlirOperationGetOpOperand(self.to_raw(), index as isize))

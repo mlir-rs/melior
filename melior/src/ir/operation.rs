@@ -871,7 +871,7 @@ mod tests {
     }
 
     #[test]
-    fn operand_use() {
+    fn operation_operand() {
         let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
         let location = Location::unknown(&context);
@@ -883,14 +883,14 @@ mod tests {
             ])
             .build()
             .unwrap();
-        let operand = unsafe { operation.operand_use(1) }.unwrap();
+        let operand = unsafe { operation.operation_operand(1) }.unwrap();
 
         assert_eq!(operand.value(), block.argument(1).unwrap().into());
         assert_eq!(operand.operand_number(), 1);
     }
 
     #[test]
-    fn fail_to_get_operand_use_out_of_bounds() {
+    fn fail_to_get_operation_operand_out_of_bounds() {
         let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
         let location = Location::unknown(&context);
@@ -901,7 +901,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            unsafe { operation.operand_use(1) }.unwrap_err(),
+            unsafe { operation.operation_operand(1) }.unwrap_err(),
             Error::PositionOutOfBounds {
                 name: "operation operand",
                 value: operation.to_string(),

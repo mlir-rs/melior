@@ -18,7 +18,7 @@ fn main() {
             .build()
             .unwrap();
 
-        unsafe { operation.operand_use(0) }.unwrap()
+        unsafe { operation.operation_operand(0) }.unwrap()
     };
 
     let _ = operand.owner();

@@ -88,7 +88,10 @@ mod tests {
         let right = block.argument(1).unwrap().into();
         let operation = block.append_operation(arith::addi(left, right, location));
 
-        assert_eq!(unsafe { operation.operand_use(1) }.unwrap().value(), right);
+        assert_eq!(
+            unsafe { operation.operation_operand(1) }.unwrap().value(),
+            right
+        );
     }
 
     #[test]
@@ -100,7 +103,7 @@ mod tests {
         let operation = block.append_operation(arith::addi(value, value, location));
 
         assert_eq!(
-            unsafe { operation.operand_use(0) }.unwrap().owner(),
+            unsafe { operation.operation_operand(0) }.unwrap().owner(),
             operation
         );
     }
@@ -114,7 +117,7 @@ mod tests {
         let operation = block.append_operation(arith::addi(value, value, location));
 
         assert_eq!(
-            unsafe { operation.operand_use(1) }
+            unsafe { operation.operation_operand(1) }
                 .unwrap()
                 .operand_number(),
             1
