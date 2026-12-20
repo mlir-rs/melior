@@ -334,6 +334,18 @@ mod tests {
         );
     }
 
+    #[test]
+    fn is_location() {
+        let context = create_test_context();
+
+        assert!(
+            Attribute::parse(&context, "loc(unknown)")
+                .unwrap()
+                .is_location()
+        );
+        assert!(!Attribute::parse(&context, "unit").unwrap().is_location());
+    }
+
     // TODO Fix this.
     #[ignore]
     #[test]
