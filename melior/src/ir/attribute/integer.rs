@@ -93,6 +93,106 @@ mod tests {
     use pretty_assertions::{assert_eq, assert_ne};
 
     #[test]
+    fn from_words() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                IntegerAttribute::from_words(IntegerType::new(&context, 64), &[42]).unwrap()
+            ),
+            Attribute::parse(&context, "42 : i64").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_one_bit_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                IntegerAttribute::from_words(IntegerType::new(&context, 1), &[1]).unwrap()
+            ),
+            Attribute::parse(&context, "true").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_zero_width_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                IntegerAttribute::from_words(IntegerType::new(&context, 0), &[]).unwrap()
+            ),
+            Attribute::parse(&context, "0 : i0").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_sign_extended_word() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(
+                IntegerAttribute::from_words(IntegerType::signed(&context, 8), &[-1i64 as u64])
+                    .unwrap()
+            ),
+            Attribute::parse(&context, "-1 : si8").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_unsigned_128_bit_integer() {
+        let context = create_test_context();
+        let words = [u64::MAX, u64::MAX];
+        let attribute =
+            IntegerAttribute::from_words(IntegerType::unsigned(&context, 128), &words).unwrap();
+
+        assert_eq!(
+            Attribute::from(attribute),
+            Attribute::parse(&context, "340282366920938463463374607431768211455 : ui128").unwrap()
+        );
+        assert_eq!(attribute.words(), words);
+    }
+
+    #[test]
+    fn from_words_with_signed_128_bit_integer() {
+        let context = create_test_context();
+        let words = [0, 1 << 63];
+        let attribute =
+            IntegerAttribute::from_words(IntegerType::signed(&context, 128), &words).unwrap();
+
+        assert_eq!(
+            Attribute::from(attribute),
+            Attribute::parse(&context, "-170141183460469231731687303715884105728 : si128").unwrap()
+        );
+        assert_eq!(attribute.words(), words);
+    }
+
+    #[test]
+    fn from_words_with_256_bit_integer() {
+        let context = create_test_context();
+        let words = [
+            0x0123456789abcdef,
+            0xfedcba9876543210,
+            0x0f1e2d3c4b5a6978,
+            0x8796a5b4c3d2e1f0,
+        ];
+        let attribute =
+            IntegerAttribute::from_words(IntegerType::new(&context, 256), &words).unwrap();
+
+        assert_eq!(
+            Attribute::from(attribute),
+            Attribute::parse(
+                &context,
+                "-54463683957298205881031560210632595531391058809852965538225256964595693924881 : i256"
+            )
+            .unwrap()
+        );
+        assert_eq!(attribute.words(), words);
+    }
+
+    #[test]
     fn value() {
         let context = create_test_context();
 
@@ -125,6 +225,18 @@ mod tests {
     }
 
     #[test]
+    fn bit_width_of_zero_width_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "0 : i0").unwrap())
+                .unwrap()
+                .bit_width(),
+            0
+        );
+    }
+
+    #[test]
     fn words() {
         let context = create_test_context();
 
@@ -139,10 +251,10 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            IntegerAttribute::try_from(Attribute::parse(&context, "-2 : si128").unwrap())
+            IntegerAttribute::try_from(Attribute::parse(&context, "-1 : si65").unwrap())
                 .unwrap()
                 .words(),
-            [u64::MAX - 1, u64::MAX]
+            [u64::MAX, 1]
         );
     }
 
@@ -156,102 +268,6 @@ mod tests {
                 .words()
                 .is_empty()
         );
-    }
-
-    #[test]
-    fn from_words() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 64), &[42])
-                .unwrap()
-                .to_string(),
-            "42 : i64"
-        );
-    }
-
-    #[test]
-    fn from_words_with_one_bit_integer() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 1), &[1])
-                .unwrap()
-                .to_string(),
-            "true"
-        );
-    }
-
-    #[test]
-    fn from_words_with_sign_extended_word() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::signed(&context, 8), &[-1i64 as u64])
-                .unwrap()
-                .to_string(),
-            "-1 : si8"
-        );
-    }
-
-    #[test]
-    fn from_words_with_zero_width_integer() {
-        let context = create_test_context();
-        let attribute = IntegerAttribute::from_words(IntegerType::new(&context, 0), &[]).unwrap();
-
-        assert_eq!(attribute.to_string(), "0 : i0");
-        assert_eq!(attribute.bit_width(), 0);
-        assert!(attribute.words().is_empty());
-    }
-
-    #[test]
-    fn from_words_with_unsigned_128_bit_integer() {
-        let context = create_test_context();
-        let words = [u64::MAX, u64::MAX];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::unsigned(&context, 128), &words).unwrap();
-
-        assert_eq!(
-            attribute.to_string(),
-            "340282366920938463463374607431768211455 : ui128"
-        );
-        assert_eq!(attribute.bit_width(), 128);
-        assert_eq!(attribute.words(), words);
-    }
-
-    #[test]
-    fn from_words_with_signed_128_bit_integer() {
-        let context = create_test_context();
-        let words = [0, 1 << 63];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::signed(&context, 128), &words).unwrap();
-
-        assert_eq!(
-            attribute.to_string(),
-            "-170141183460469231731687303715884105728 : si128"
-        );
-        assert_eq!(attribute.bit_width(), 128);
-        assert_eq!(attribute.words(), words);
-    }
-
-    #[test]
-    fn from_words_with_256_bit_integer() {
-        let context = create_test_context();
-        let words = [
-            0x0123456789abcdef,
-            0xfedcba9876543210,
-            0x0f1e2d3c4b5a6978,
-            0x8796a5b4c3d2e1f0,
-        ];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::new(&context, 256), &words).unwrap();
-
-        assert_eq!(
-            attribute.to_string(),
-            "-54463683957298205881031560210632595531391058809852965538225256964595693924881 : i256"
-        );
-        assert_eq!(attribute.bit_width(), 256);
-        assert_eq!(attribute.words(), words);
     }
 
     #[test]
