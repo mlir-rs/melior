@@ -82,6 +82,7 @@ mod tests {
     use super::*;
     use crate::{
         Context,
+        dialect::arith,
         ir::{
             Attribute, Block, Identifier, Location,
             block::BlockLike,
@@ -106,6 +107,117 @@ mod tests {
             .unwrap();
 
         assert_eq!(operation.result(0).unwrap().r#type(), index_type);
+    }
+
+    #[test]
+    fn first_use() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
+        let left = Value::from(block.argument(0).unwrap());
+        let right = Value::from(block.argument(1).unwrap());
+        let operation = block.append_operation(arith::addi(left, right, location));
+
+        assert_eq!(
+            unsafe { right.first_use() }.unwrap().to_raw().ptr,
+            unsafe { operation.operand_use(1) }.unwrap().to_raw().ptr
+        );
+    }
+
+    #[test]
+    fn first_use_none() {
+        let context = create_test_context();
+        let block = Block::new(&[Type::index(&context)], &[Location::unknown(&context)]).unwrap();
+        let argument = block.argument(0).unwrap();
+
+        assert!(unsafe { argument.first_use() }.is_none());
+        assert_eq!(unsafe { argument.uses() }.count(), 0);
+    }
+
+    #[test]
+    fn uses() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
+        let value = Value::from(block.argument(0).unwrap());
+        let other = Value::from(block.argument(1).unwrap());
+        let first = block.append_operation(arith::addi(value, value, location));
+        let second = block.append_operation(arith::addi(other, value, location));
+
+        let uses = unsafe { value.uses() }
+            .map(|operand| (operand.owner(), operand.operand_number()))
+            .collect::<Vec<_>>();
+
+        assert_eq!(uses.len(), 3);
+        assert!(uses.contains(&(first, 0)));
+        assert!(uses.contains(&(first, 1)));
+        assert!(uses.contains(&(second, 1)));
+    }
+
+    #[test]
+    fn replace_all_uses_with() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
+        let value = Value::from(block.argument(0).unwrap());
+        let replacement = Value::from(block.argument(1).unwrap());
+        let first = block.append_operation(arith::addi(value, value, location));
+        let second = block.append_operation(arith::addi(value, replacement, location));
+
+        unsafe { value.replace_all_uses_with(replacement) };
+
+        assert!(unsafe { value.first_use() }.is_none());
+        assert_eq!(unsafe { replacement.uses() }.count(), 4);
+        assert_eq!(first.operands().collect::<Vec<_>>(), [replacement; 2]);
+        assert_eq!(second.operands().collect::<Vec<_>>(), [replacement; 2]);
+    }
+
+    #[test]
+    fn replace_all_uses_with_itself() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context)], &[location]).unwrap();
+        let value = Value::from(block.argument(0).unwrap());
+        let operation = block.append_operation(arith::addi(value, value, location));
+
+        unsafe { value.replace_all_uses_with(value) };
+
+        assert_eq!(unsafe { value.uses() }.count(), 2);
+        assert_eq!(operation.operands().collect::<Vec<_>>(), [value; 2]);
+    }
+
+    #[test]
+    fn replace_all_uses_except() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
+        let value = Value::from(block.argument(0).unwrap());
+        let replacement = Value::from(block.argument(1).unwrap());
+        let first = block.append_operation(arith::addi(value, value, location));
+        let second = block.append_operation(arith::addi(value, value, location));
+        let third = block.append_operation(arith::addi(value, value, location));
+
+        unsafe { value.replace_all_uses_except(replacement, &[first, third]) };
+
+        assert_eq!(first.operands().collect::<Vec<_>>(), [value; 2]);
+        assert_eq!(second.operands().collect::<Vec<_>>(), [replacement; 2]);
+        assert_eq!(third.operands().collect::<Vec<_>>(), [value; 2]);
+    }
+
+    #[test]
+    fn replace_all_uses_except_itself() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context)], &[location]).unwrap();
+        let value = Value::from(block.argument(0).unwrap());
+        let first = block.append_operation(arith::addi(value, value, location));
+        let second = block.append_operation(arith::addi(value, value, location));
+
+        unsafe { value.replace_all_uses_except(value, &[first]) };
+
+        assert_eq!(unsafe { value.uses() }.count(), 4);
+        assert_eq!(first.operands().collect::<Vec<_>>(), [value; 2]);
+        assert_eq!(second.operands().collect::<Vec<_>>(), [value; 2]);
     }
 
     #[test]

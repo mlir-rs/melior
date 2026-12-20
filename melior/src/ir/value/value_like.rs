@@ -1,11 +1,13 @@
-use super::Type;
+use super::{Type, Value};
 use crate::{
     ContextRef,
-    ir::{Location, TypeLike},
+    ir::{Location, OperationRef, TypeLike, operation::OperationOperand},
 };
+use core::iter::successors;
 use mlir_sys::{
-    MlirValue, mlirValueDump, mlirValueGetContext, mlirValueGetLocation, mlirValueGetType,
-    mlirValueIsABlockArgument, mlirValueIsAOpResult, mlirValueSetType,
+    MlirValue, mlirValueDump, mlirValueEqual, mlirValueGetContext, mlirValueGetFirstUse,
+    mlirValueGetLocation, mlirValueGetType, mlirValueIsABlockArgument, mlirValueIsAOpResult,
+    mlirValueReplaceAllUsesExcept, mlirValueReplaceAllUsesOfWith, mlirValueSetType,
 };
 
 /// A trait for value-like types.
@@ -35,7 +37,63 @@ pub trait ValueLike<'c> {
 
     // TODO: expose mlirValuePrintAsOperand once MlirAsmState is available.
 
-    // TODO: expose mlirValueGetFirstUse once MlirOpOperand wrapper type exists.
+    /// Returns the first use of the value, if any.
+    ///
+    /// # Safety
+    ///
+    /// The requirements of [`OperationOperand`] must hold for all uses.
+    unsafe fn first_use(&self) -> Option<OperationOperand<'c, '_>> {
+        unsafe { OperationOperand::from_option_raw(mlirValueGetFirstUse(self.to_raw())) }
+    }
+
+    /// Returns all uses.
+    ///
+    /// # Safety
+    ///
+    /// The requirements of [`OperationOperand`] must hold while using the
+    /// iterator, its items or any references derived from them.
+    unsafe fn uses<'a>(&'a self) -> impl Iterator<Item = OperationOperand<'c, 'a>>
+    where
+        'c: 'a,
+        Self: Sized,
+    {
+        successors(unsafe { self.first_use() }, OperationOperand::next_use)
+    }
+
+    /// Replaces all uses of the value with another value.
+    ///
+    /// # Safety
+    ///
+    /// The replacement must have the same type and context and be valid at
+    /// every replaced use. It must outlive those uses and all references
+    /// derived from them.
+    unsafe fn replace_all_uses_with(&self, replacement: Value<'c, '_>) {
+        if unsafe { !mlirValueEqual(self.to_raw(), replacement.to_raw()) } {
+            unsafe { mlirValueReplaceAllUsesOfWith(self.to_raw(), replacement.to_raw()) }
+        }
+    }
+
+    /// Replaces all uses of the value except uses by the given operations.
+    ///
+    /// # Safety
+    ///
+    /// The replacement must have the same type and context and be valid at
+    /// every replaced use. It must outlive those uses and all references
+    /// derived from them.
+    unsafe fn replace_all_uses_except(
+        &self,
+        replacement: Value<'c, '_>,
+        exceptions: &[OperationRef<'c, '_>],
+    ) {
+        unsafe {
+            mlirValueReplaceAllUsesExcept(
+                self.to_raw(),
+                replacement.to_raw(),
+                exceptions.len() as isize,
+                exceptions.as_ptr().cast_mut().cast(),
+            )
+        }
+    }
 
     /// Returns `true` if a value is a block argument.
     fn is_block_argument(&self) -> bool {
