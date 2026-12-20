@@ -31,7 +31,7 @@ impl<'c> IntegerAttribute<'c> {
         unsafe {
             Self::from_raw(mlirIntegerAttrGetFromWords(
                 r#type.to_raw(),
-                words.len() as u32,
+                u32::try_from(words.len()).unwrap_or(u32::MAX),
                 if words.is_empty() { &0 } else { words.as_ptr() },
             ))
         }
