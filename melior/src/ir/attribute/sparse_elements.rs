@@ -54,6 +54,8 @@ impl<'c> SparseElementsAttribute<'c> {
         unsafe { DenseElementsAttribute::from_raw(mlirSparseElementsAttrGetValues(self.to_raw())) }
     }
 
+    elements_attribute_functions!("sparse element index");
+
     fn check_types(
         r#type: Type<'c>,
         indices: DenseElementsAttribute<'c>,
@@ -762,6 +764,151 @@ mod tests {
             ),
             Attribute::parse(&context, "dense<[5, 7]> : tensor<2xi32>").unwrap()
         );
+    }
+
+    #[test]
+    fn element() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : tensor<4xi32>").unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(attribute.element(&[1]).unwrap().to_string(), "5 : i32");
+        assert_eq!(attribute.element(&[3]).unwrap().to_string(), "7 : i32");
+    }
+
+    #[test]
+    fn element_without_value() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[1], [3]], [5, 7]> : tensor<4xi32>").unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(attribute.element(&[0]).unwrap().to_string(), "0 : i32");
+        assert_eq!(attribute.element(&[2]).unwrap().to_string(), "0 : i32");
+    }
+
+    #[test]
+    fn element_of_strings() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(
+                &context,
+                r#"sparse<[[0], [1]], ["a", "b"]> : tensor<4x!tosa.mxint8>"#,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1]).unwrap().to_string(),
+            r#""b" : !tosa.mxint8"#
+        );
+        assert_eq!(
+            attribute.element(&[2]).unwrap().to_string(),
+            r#""" : !tosa.mxint8"#
+        );
+    }
+
+    #[test]
+    fn element_of_multi_dimensional_values() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(
+                &context,
+                "sparse<[[0, 1], [1, 2]], [1.0, 2.0]> : tensor<2x3xf32>",
+            )
+            .unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1, 2]).unwrap().to_string(),
+            "2.000000e+00 : f32"
+        );
+        assert_eq!(
+            attribute.element(&[1, 1]).unwrap().to_string(),
+            "0.000000e+00 : f32"
+        );
+    }
+
+    #[test]
+    fn element_of_rank_0_type() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[]], [5]> : tensor<i32>").unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(attribute.element(&[]).unwrap().to_string(), "5 : i32");
+    }
+
+    #[test]
+    fn is_valid_index() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[0, 1]], [5]> : tensor<2x3xi32>").unwrap(),
+        )
+        .unwrap();
+
+        assert!(attribute.is_valid_index(&[0, 1]));
+        assert!(attribute.is_valid_index(&[1, 2]));
+    }
+
+    #[test]
+    fn is_not_valid_index() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[0, 1]], [5]> : tensor<2x3xi32>").unwrap(),
+        )
+        .unwrap();
+
+        assert!(!attribute.is_valid_index(&[2, 0]));
+        assert!(!attribute.is_valid_index(&[0, 3]));
+        assert!(!attribute.is_valid_index(&[0]));
+        assert!(!attribute.is_valid_index(&[0, 0, 0]));
+    }
+
+    #[test]
+    fn fail_to_get_element_with_out_of_bounds_index() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[0, 1]], [5]> : tensor<2x3xi32>").unwrap(),
+        )
+        .unwrap();
+
+        for (index, position) in [([2, 0], 0), ([0, 3], 1), ([u64::MAX, 0], 0)] {
+            assert_eq!(
+                attribute.element(&index),
+                Err(Error::PositionOutOfBounds {
+                    name: "sparse element index",
+                    value: attribute.to_string(),
+                    index: position,
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_get_element_with_index_of_wrong_rank() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[0, 1]], [5]> : tensor<2x3xi32>").unwrap(),
+        )
+        .unwrap();
+
+        for index in [&[][..], &[0], &[0, 0, 0]] {
+            assert_eq!(
+                attribute.element(index),
+                Err(Error::CountMismatch {
+                    name: "sparse element index",
+                    expected: 2,
+                    actual: index.len(),
+                })
+            );
+        }
     }
 
     #[test]
