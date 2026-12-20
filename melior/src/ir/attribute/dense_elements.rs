@@ -10,9 +10,10 @@ use crate::{
     },
 };
 use mlir_sys::{
-    MlirAttribute, MlirStringRef, mlirComplexTypeGetElementType, mlirDenseElementsAttrBoolGet,
-    mlirDenseElementsAttrBoolSplatGet, mlirDenseElementsAttrDoubleGet,
-    mlirDenseElementsAttrDoubleSplatGet, mlirDenseElementsAttrFloatGet,
+    MlirAttribute, MlirStringRef, mlirComplexTypeGetElementType, mlirDenseElementsAttrBFloat16Get,
+    mlirDenseElementsAttrBoolGet, mlirDenseElementsAttrBoolSplatGet,
+    mlirDenseElementsAttrDoubleGet, mlirDenseElementsAttrDoubleSplatGet,
+    mlirDenseElementsAttrFloat16Get, mlirDenseElementsAttrFloatGet,
     mlirDenseElementsAttrFloatSplatGet, mlirDenseElementsAttrGet,
     mlirDenseElementsAttrGetBoolSplatValue, mlirDenseElementsAttrGetBoolValue,
     mlirDenseElementsAttrGetDoubleSplatValue, mlirDenseElementsAttrGetDoubleValue,
@@ -23,15 +24,17 @@ use mlir_sys::{
     mlirDenseElementsAttrGetInt64SplatValue, mlirDenseElementsAttrGetInt64Value,
     mlirDenseElementsAttrGetRawData, mlirDenseElementsAttrGetSplatValue,
     mlirDenseElementsAttrGetStringSplatValue, mlirDenseElementsAttrGetStringValue,
-    mlirDenseElementsAttrGetUInt8Value, mlirDenseElementsAttrGetUInt16Value,
-    mlirDenseElementsAttrGetUInt32SplatValue, mlirDenseElementsAttrGetUInt32Value,
-    mlirDenseElementsAttrGetUInt64SplatValue, mlirDenseElementsAttrGetUInt64Value,
-    mlirDenseElementsAttrInt8Get, mlirDenseElementsAttrInt8SplatGet, mlirDenseElementsAttrInt16Get,
+    mlirDenseElementsAttrGetUInt8SplatValue, mlirDenseElementsAttrGetUInt8Value,
+    mlirDenseElementsAttrGetUInt16Value, mlirDenseElementsAttrGetUInt32SplatValue,
+    mlirDenseElementsAttrGetUInt32Value, mlirDenseElementsAttrGetUInt64SplatValue,
+    mlirDenseElementsAttrGetUInt64Value, mlirDenseElementsAttrInt8Get,
+    mlirDenseElementsAttrInt8SplatGet, mlirDenseElementsAttrInt16Get,
     mlirDenseElementsAttrInt32Get, mlirDenseElementsAttrInt32SplatGet,
     mlirDenseElementsAttrInt64Get, mlirDenseElementsAttrInt64SplatGet,
     mlirDenseElementsAttrIsSplat, mlirDenseElementsAttrRawBufferGet,
     mlirDenseElementsAttrReshapeGet, mlirDenseElementsAttrSplatGet, mlirDenseElementsAttrStringGet,
-    mlirDenseElementsAttrUInt8Get, mlirDenseElementsAttrUInt16Get, mlirDenseElementsAttrUInt32Get,
+    mlirDenseElementsAttrUInt8Get, mlirDenseElementsAttrUInt8SplatGet,
+    mlirDenseElementsAttrUInt16Get, mlirDenseElementsAttrUInt32Get,
     mlirDenseElementsAttrUInt32SplatGet, mlirDenseElementsAttrUInt64Get,
     mlirDenseElementsAttrUInt64SplatGet, mlirDenseTypedElementsAttrGetTypeID,
     mlirElementsAttrGetNumElements, mlirShapedTypeGetDimSize, mlirShapedTypeGetElementType,
@@ -40,9 +43,12 @@ use mlir_sys::{
 
 macro_rules! dense_elements_constructor {
     ($name:ident, $type:ty, $function:ident) => {
-        #[doc = concat!(" Creates a dense elements attribute from ", stringify!($type), " values.")]
+        dense_elements_constructor!($name, $type, stringify!($type), <$type>::matches, $function);
+    };
+    ($name:ident, $type:ty, $type_name:expr, $matches:expr, $function:ident) => {
+        #[doc = concat!(" Creates a dense elements attribute from ", $type_name, " values.")]
         pub fn $name(r#type: Type<'c>, values: &[$type]) -> Result<Self, Error> {
-            Self::check_values(r#type, stringify!($type), values.len(), <$type>::matches)?;
+            Self::check_values(r#type, $type_name, values.len(), $matches)?;
 
             Ok(unsafe {
                 Self::from_raw($function(
@@ -148,6 +154,20 @@ impl<'c> DenseElementsAttribute<'c> {
     dense_elements_constructor!(u16_values, u16, mlirDenseElementsAttrUInt16Get);
     dense_elements_constructor!(u32_values, u32, mlirDenseElementsAttrUInt32Get);
     dense_elements_constructor!(u64_values, u64, mlirDenseElementsAttrUInt64Get);
+    dense_elements_constructor!(
+        bf16_values,
+        u16,
+        "bf16",
+        |r#type| r#type.is_bf16(),
+        mlirDenseElementsAttrBFloat16Get
+    );
+    dense_elements_constructor!(
+        f16_values,
+        u16,
+        "f16",
+        |r#type| r#type.is_f16(),
+        mlirDenseElementsAttrFloat16Get
+    );
     dense_elements_constructor!(f32_values, f32, mlirDenseElementsAttrFloatGet);
     dense_elements_constructor!(f64_values, f64, mlirDenseElementsAttrDoubleGet);
 
@@ -214,6 +234,7 @@ impl<'c> DenseElementsAttribute<'c> {
     dense_elements_splat_constructor!(i8_splat, i8, mlirDenseElementsAttrInt8SplatGet);
     dense_elements_splat_constructor!(i32_splat, i32, mlirDenseElementsAttrInt32SplatGet);
     dense_elements_splat_constructor!(i64_splat, i64, mlirDenseElementsAttrInt64SplatGet);
+    dense_elements_splat_constructor!(u8_splat, u8, mlirDenseElementsAttrUInt8SplatGet);
     dense_elements_splat_constructor!(u32_splat, u32, mlirDenseElementsAttrUInt32SplatGet);
     dense_elements_splat_constructor!(u64_splat, u64, mlirDenseElementsAttrUInt64SplatGet);
     dense_elements_splat_constructor!(f32_splat, f32, mlirDenseElementsAttrFloatSplatGet);
@@ -383,6 +404,7 @@ impl<'c> DenseElementsAttribute<'c> {
         i64,
         mlirDenseElementsAttrGetInt64SplatValue
     );
+    dense_elements_splat_accessor!(u8_splat_value, u8, mlirDenseElementsAttrGetUInt8SplatValue);
     dense_elements_splat_accessor!(
         u32_splat_value,
         u32,
@@ -772,6 +794,66 @@ mod tests {
     }
 
     #[test]
+    fn bf16_values() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::bf16_values(
+                Type::parse(&context, "tensor<2xbf16>").unwrap(),
+                &[0x3f80, 0xc000]
+            )
+            .unwrap()
+            .to_string(),
+            "dense<[1.000000e+00, -2.000000e+00]> : tensor<2xbf16>"
+        );
+    }
+
+    #[test]
+    fn bf16_values_splat() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::bf16_values(
+                Type::parse(&context, "tensor<4xbf16>").unwrap(),
+                &[0x3f80]
+            )
+            .unwrap()
+            .to_string(),
+            "dense<1.000000e+00> : tensor<4xbf16>"
+        );
+    }
+
+    #[test]
+    fn f16_values() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::f16_values(
+                Type::parse(&context, "tensor<2xf16>").unwrap(),
+                &[0x3c00, 0xc000]
+            )
+            .unwrap()
+            .to_string(),
+            "dense<[1.000000e+00, -2.000000e+00]> : tensor<2xf16>"
+        );
+    }
+
+    #[test]
+    fn f16_values_splat() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::f16_values(
+                Type::parse(&context, "tensor<4xf16>").unwrap(),
+                &[0x3c00]
+            )
+            .unwrap()
+            .to_string(),
+            "dense<1.000000e+00> : tensor<4xf16>"
+        );
+    }
+
+    #[test]
     fn f32_values_and_elements() {
         let context = create_test_context();
         let attr =
@@ -902,6 +984,29 @@ mod tests {
         let attr = DenseElementsAttribute::i8_splat(ty, -5i8).unwrap();
         assert!(attr.is_splat());
         assert_eq!(attr.i8_splat_value(), Ok(-5));
+    }
+
+    #[test]
+    fn splat_u8() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::u8_splat(Type::parse(&context, "tensor<4xui8>").unwrap(), 200)
+                .unwrap();
+
+        assert!(attribute.is_splat());
+        assert_eq!(attribute.u8_splat_value(), Ok(200));
+        assert_eq!(attribute.to_string(), "dense<200> : tensor<4xui8>");
+    }
+
+    #[test]
+    fn splat_u8_of_signless_integers() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::u8_splat(Type::parse(&context, "tensor<4xi8>").unwrap(), 255)
+                .unwrap();
+
+        assert_eq!(attribute.u8_splat_value(), Ok(255));
+        assert_eq!(attribute.to_string(), "dense<-1> : tensor<4xi8>");
     }
 
     #[test]
@@ -1134,6 +1239,80 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_create_bf16_values_with_wrong_count() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::bf16_values(
+                Type::parse(&context, "tensor<4xbf16>").unwrap(),
+                &[0x3f80, 0xc000]
+            )
+            .unwrap_err(),
+            Error::CountMismatch {
+                name: "dense element",
+                expected: 4,
+                actual: 2
+            }
+        );
+    }
+
+    #[test]
+    fn fail_to_create_bf16_values_with_wrong_element_type() {
+        let context = create_test_context();
+
+        for r#type in ["tensor<2xf16>", "tensor<2xf32>", "tensor<2xi16>"] {
+            assert_eq!(
+                DenseElementsAttribute::bf16_values(
+                    Type::parse(&context, r#type).unwrap(),
+                    &[0x3f80, 0xc000]
+                )
+                .unwrap_err(),
+                Error::ElementExpected {
+                    r#type: "bf16",
+                    value: r#type.into()
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_create_f16_values_with_wrong_count() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::f16_values(
+                Type::parse(&context, "tensor<4xf16>").unwrap(),
+                &[0x3c00, 0xc000]
+            )
+            .unwrap_err(),
+            Error::CountMismatch {
+                name: "dense element",
+                expected: 4,
+                actual: 2
+            }
+        );
+    }
+
+    #[test]
+    fn fail_to_create_f16_values_with_wrong_element_type() {
+        let context = create_test_context();
+
+        for r#type in ["tensor<2xbf16>", "tensor<2xf32>", "tensor<2xi16>"] {
+            assert_eq!(
+                DenseElementsAttribute::f16_values(
+                    Type::parse(&context, r#type).unwrap(),
+                    &[0x3c00, 0xc000]
+                )
+                .unwrap_err(),
+                Error::ElementExpected {
+                    r#type: "f16",
+                    value: r#type.into()
+                }
+            );
+        }
+    }
+
+    #[test]
     fn fail_to_create_splat_with_overflowing_element_count() {
         let context = create_test_context();
         let r#type =
@@ -1252,6 +1431,22 @@ mod tests {
                 value: "tensor<4xi32>".into()
             }
         );
+    }
+
+    #[test]
+    fn fail_to_create_u8_splat_with_wrong_element_type() {
+        let context = create_test_context();
+
+        for r#type in ["tensor<4xsi8>", "tensor<4xi16>"] {
+            assert_eq!(
+                DenseElementsAttribute::u8_splat(Type::parse(&context, r#type).unwrap(), 1)
+                    .unwrap_err(),
+                Error::ElementExpected {
+                    r#type: "u8",
+                    value: r#type.into()
+                }
+            );
+        }
     }
 
     #[test]
@@ -1414,6 +1609,40 @@ mod tests {
             attribute.f32_splat_value(),
             Err(Error::ElementExpected {
                 r#type: "f32",
+                value: attribute.to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_get_u8_splat_value_of_non_splat() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::u8_values(
+            Type::parse(&context, "tensor<2xui8>").unwrap(),
+            &[1, 2],
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.u8_splat_value(),
+            Err(Error::AttributeExpected(
+                "splat dense elements",
+                attribute.to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn fail_to_get_u8_splat_value_of_signed_integers() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i8_splat(Type::parse(&context, "tensor<2xsi8>").unwrap(), -1)
+                .unwrap();
+
+        assert_eq!(
+            attribute.u8_splat_value(),
+            Err(Error::ElementExpected {
+                r#type: "u8",
                 value: attribute.to_string()
             })
         );
