@@ -23,10 +23,6 @@ impl<'c> IntegerAttribute<'c> {
     }
 
     /// Creates an integer attribute from words.
-    ///
-    /// Words hold a value in two's complement, least significant first, and its
-    /// sign comes from the type. Missing words are zero and bits above the bit
-    /// width of the type are dropped.
     pub fn from_words(r#type: IntegerType<'c>, words: &[u64]) -> Self {
         unsafe {
             Self::from_raw(mlirIntegerAttrGetFromWords(
