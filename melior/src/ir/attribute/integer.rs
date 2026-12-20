@@ -4,8 +4,9 @@ use crate::{
     ir::{Type, TypeLike},
 };
 use mlir_sys::{
-    MlirAttribute, mlirIntegerAttrGet, mlirIntegerAttrGetValueInt, mlirIntegerAttrGetValueSInt,
-    mlirIntegerAttrGetValueUInt,
+    MlirAttribute, mlirIntegerAttrGet, mlirIntegerAttrGetValueBitWidth, mlirIntegerAttrGetValueInt,
+    mlirIntegerAttrGetValueNumWords, mlirIntegerAttrGetValueSInt, mlirIntegerAttrGetValueUInt,
+    mlirIntegerAttrGetValueWords,
 };
 
 /// An integer attribute.
@@ -34,6 +35,20 @@ impl<'c> IntegerAttribute<'c> {
     pub fn unsigned_value(&self) -> u64 {
         unsafe { mlirIntegerAttrGetValueUInt(self.to_raw()) }
     }
+
+    /// Returns a bit width of a value.
+    pub fn bit_width(&self) -> u32 {
+        unsafe { mlirIntegerAttrGetValueBitWidth(self.to_raw()) }
+    }
+
+    /// Returns words of a value, least significant first.
+    pub fn words(&self) -> Vec<u64> {
+        let mut words = vec![0; unsafe { mlirIntegerAttrGetValueNumWords(self.to_raw()) } as usize];
+
+        unsafe { mlirIntegerAttrGetValueWords(self.to_raw(), words.as_mut_ptr()) }
+
+        words
+    }
 }
 
 attribute_traits!(IntegerAttribute, is_integer, "integer");
@@ -49,6 +64,7 @@ class_functions!(
 mod tests {
     use super::*;
     use crate::{ir::r#type::IntegerType, test::create_test_context};
+    use pretty_assertions::{assert_eq, assert_ne};
 
     #[test]
     fn value() {
@@ -57,6 +73,62 @@ mod tests {
         assert_eq!(
             IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).value(),
             42
+        );
+    }
+
+    #[test]
+    fn bit_width() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).bit_width(),
+            64
+        );
+    }
+
+    #[test]
+    fn bit_width_of_wide_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "42 : i256").unwrap())
+                .unwrap()
+                .bit_width(),
+            256
+        );
+    }
+
+    #[test]
+    fn words() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).words(),
+            [42]
+        );
+    }
+
+    #[test]
+    fn words_of_wide_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "-2 : si128").unwrap())
+                .unwrap()
+                .words(),
+            [u64::MAX - 1, u64::MAX]
+        );
+    }
+
+    #[test]
+    fn words_of_zero_width_integer() {
+        let context = create_test_context();
+
+        assert!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "0 : i0").unwrap())
+                .unwrap()
+                .words()
+                .is_empty()
         );
     }
 
