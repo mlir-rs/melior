@@ -56,13 +56,13 @@ macro_rules! dense_elements_constructor {
         $(#[$attribute:meta])*
         $name:ident,
         $type:ty,
-        $element:expr,
+        $type_name:expr,
         $matches:expr,
         $function:ident
     ) => {
         $(#[$attribute])*
         pub fn $name(r#type: Type<'c>, values: &[$type]) -> Result<Self, Error> {
-            Self::check_values(r#type, $element, values.len(), $matches)?;
+            Self::check_values(r#type, $type_name, values.len(), $matches)?;
 
             Ok(unsafe {
                 Self::from_raw($function(
