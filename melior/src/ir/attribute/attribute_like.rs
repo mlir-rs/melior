@@ -60,6 +60,7 @@ pub trait AttributeLike<'c> {
         mlirAttributeIsAFloat,
         mlirAttributeIsAInteger,
         mlirAttributeIsAIntegerSet,
+        mlirAttributeIsALocation,
         mlirAttributeIsAOpaque,
         mlirAttributeIsASparseElements,
         mlirAttributeIsASparseTensorEncodingAttr,
