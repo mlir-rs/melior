@@ -79,3 +79,49 @@ macro_rules! dense_array_attribute {
         $values
     };
 }
+
+macro_rules! elements_attribute_functions {
+    ($name:expr) => {
+        /// Returns an element at the given multi-dimensional index.
+        pub fn element(&self, index: &[u64]) -> Result<Attribute<'c>, Error> {
+            let shape = DenseElementsAttribute::static_shape(self.r#type())?;
+
+            if self.is_valid_index(index) {
+                Ok(unsafe {
+                    Attribute::from_raw(mlir_sys::mlirElementsAttrGetValue(
+                        self.to_raw(),
+                        index.len() as isize,
+                        index.as_ptr().cast_mut(),
+                    ))
+                })
+            } else if index.len() == shape.len() {
+                Err(Error::PositionOutOfBounds {
+                    name: $name,
+                    value: self.to_string(),
+                    index: shape
+                        .into_iter()
+                        .zip(index)
+                        .take_while(|&(size, &index)| index < size as u64)
+                        .count(),
+                })
+            } else {
+                Err(Error::CountMismatch {
+                    name: $name,
+                    expected: shape.len(),
+                    actual: index.len(),
+                })
+            }
+        }
+
+        /// Checks if a multi-dimensional index is valid.
+        pub fn is_valid_index(&self, index: &[u64]) -> bool {
+            unsafe {
+                mlir_sys::mlirElementsAttrIsValidIndex(
+                    self.to_raw(),
+                    index.len() as isize,
+                    index.as_ptr().cast_mut(),
+                )
+            }
+        }
+    };
+}
