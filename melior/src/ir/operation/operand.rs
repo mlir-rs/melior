@@ -8,7 +8,7 @@ use mlir_sys::{
 
 /// An operation operand representing a single use of a value.
 ///
-/// Following uses can reach other operations. Keep the value, all its users
+/// Its next uses can belong to other operations. Keep the value, all its users
 /// and their operand storage alive and the use list unchanged while using
 /// the operand or any references derived from it.
 #[derive(Clone, Copy, Debug)]
@@ -42,7 +42,7 @@ impl<'c, 'a> OperationOperand<'c, 'a> {
     ///
     /// # Safety
     ///
-    /// The raw operand must be valid and meet the requirements of
+    /// A raw object must be valid and meet the requirements of
     /// [`OperationOperand`].
     pub unsafe fn from_raw(raw: MlirOpOperand) -> Self {
         Self {
@@ -55,7 +55,8 @@ impl<'c, 'a> OperationOperand<'c, 'a> {
     ///
     /// # Safety
     ///
-    /// A non-null operand must meet the requirements of [`Self::from_raw`].
+    /// A raw object must be valid and meet the requirements of
+    /// [`OperationOperand`].
     pub unsafe fn from_option_raw(raw: MlirOpOperand) -> Option<Self> {
         if raw.ptr.is_null() {
             None

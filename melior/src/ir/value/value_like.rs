@@ -46,7 +46,7 @@ pub trait ValueLike<'c> {
         unsafe { OperationOperand::from_option_raw(mlirValueGetFirstUse(self.to_raw())) }
     }
 
-    /// Returns all uses of the value, one per operand.
+    /// Returns all uses.
     ///
     /// # Safety
     ///
@@ -73,7 +73,7 @@ pub trait ValueLike<'c> {
         }
     }
 
-    /// Replaces all uses of the value except those in the given operations.
+    /// Replaces all uses of the value except uses by the given operations.
     ///
     /// # Safety
     ///

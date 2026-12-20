@@ -111,8 +111,7 @@ pub trait OperationLike<'c: 'a, 'a>: Copy + Display + 'a {
     ///
     /// # Safety
     ///
-    /// The requirements of [`OperationOperand`] must hold. In particular,
-    /// resizing the operand list can invalidate the returned operand.
+    /// The requirements of [`OperationOperand`] must hold.
     unsafe fn operand_use(self, index: usize) -> Result<OperationOperand<'c, 'a>, Error> {
         if index < self.operand_count() {
             Ok(unsafe {
