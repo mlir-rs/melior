@@ -25,25 +25,15 @@ impl<'c> IntegerAttribute<'c> {
     /// Creates an integer attribute from words.
     ///
     /// Words hold a value in two's complement, least significant first, and its
-    /// sign comes from the type. Their number must be the bit width of the type
-    /// divided by 64 and rounded up.
-    pub fn from_words(r#type: IntegerType<'c>, words: &[u64]) -> Result<Self, Error> {
-        let count = r#type.width().div_ceil(64) as usize;
-
-        if words.len() == count {
-            Ok(unsafe {
-                Self::from_raw(mlirIntegerAttrGetFromWords(
-                    r#type.to_raw(),
-                    words.len() as _,
-                    if words.is_empty() { &0 } else { words.as_ptr() },
-                ))
-            })
-        } else {
-            Err(Error::CountMismatch {
-                name: "integer word",
-                expected: count,
-                actual: words.len(),
-            })
+    /// sign comes from the type. Missing words are zero and bits above the bit
+    /// width of the type are dropped.
+    pub fn from_words(r#type: IntegerType<'c>, words: &[u64]) -> Self {
+        unsafe {
+            Self::from_raw(mlirIntegerAttrGetFromWords(
+                r#type.to_raw(),
+                words.len() as u32,
+                if words.is_empty() { &0 } else { words.as_ptr() },
+            ))
         }
     }
 
@@ -97,9 +87,10 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            Attribute::from(
-                IntegerAttribute::from_words(IntegerType::new(&context, 64), &[42]).unwrap()
-            ),
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 64),
+                &[42]
+            )),
             Attribute::parse(&context, "42 : i64").unwrap()
         );
     }
@@ -109,9 +100,10 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            Attribute::from(
-                IntegerAttribute::from_words(IntegerType::new(&context, 1), &[1]).unwrap()
-            ),
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 1),
+                &[1]
+            )),
             Attribute::parse(&context, "true").unwrap()
         );
     }
@@ -121,9 +113,62 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            Attribute::from(
-                IntegerAttribute::from_words(IntegerType::new(&context, 0), &[]).unwrap()
-            ),
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 0),
+                &[]
+            )),
+            Attribute::parse(&context, "0 : i0").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_without_words() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 64),
+                &[]
+            )),
+            Attribute::parse(&context, "0 : i64").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_missing_word() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 128),
+                &[42]
+            )),
+            Attribute::parse(&context, "42 : i128").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_extra_word() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 64),
+                &[42, 1]
+            )),
+            Attribute::parse(&context, "42 : i64").unwrap()
+        );
+    }
+
+    #[test]
+    fn from_words_with_word_for_zero_width_integer() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::new(&context, 0),
+                &[42]
+            )),
             Attribute::parse(&context, "0 : i0").unwrap()
         );
     }
@@ -133,10 +178,10 @@ mod tests {
         let context = create_test_context();
 
         assert_eq!(
-            Attribute::from(
-                IntegerAttribute::from_words(IntegerType::signed(&context, 8), &[-1i64 as u64])
-                    .unwrap()
-            ),
+            Attribute::from(IntegerAttribute::from_words(
+                IntegerType::signed(&context, 8),
+                &[-1i64 as u64]
+            )),
             Attribute::parse(&context, "-1 : si8").unwrap()
         );
     }
@@ -145,8 +190,7 @@ mod tests {
     fn from_words_with_unsigned_128_bit_integer() {
         let context = create_test_context();
         let words = [u64::MAX, u64::MAX];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::unsigned(&context, 128), &words).unwrap();
+        let attribute = IntegerAttribute::from_words(IntegerType::unsigned(&context, 128), &words);
 
         assert_eq!(
             Attribute::from(attribute),
@@ -159,8 +203,7 @@ mod tests {
     fn from_words_with_signed_128_bit_integer() {
         let context = create_test_context();
         let words = [0, 1 << 63];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::signed(&context, 128), &words).unwrap();
+        let attribute = IntegerAttribute::from_words(IntegerType::signed(&context, 128), &words);
 
         assert_eq!(
             Attribute::from(attribute),
@@ -178,8 +221,7 @@ mod tests {
             0x0f1e2d3c4b5a6978,
             0x8796a5b4c3d2e1f0,
         ];
-        let attribute =
-            IntegerAttribute::from_words(IntegerType::new(&context, 256), &words).unwrap();
+        let attribute = IntegerAttribute::from_words(IntegerType::new(&context, 256), &words);
 
         assert_eq!(
             Attribute::from(attribute),
@@ -267,62 +309,6 @@ mod tests {
                 .unwrap()
                 .words()
                 .is_empty()
-        );
-    }
-
-    #[test]
-    fn fail_to_create_from_words_without_words() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 64), &[]).unwrap_err(),
-            Error::CountMismatch {
-                name: "integer word",
-                expected: 1,
-                actual: 0
-            }
-        );
-    }
-
-    #[test]
-    fn fail_to_create_from_words_with_missing_word() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 128), &[42]).unwrap_err(),
-            Error::CountMismatch {
-                name: "integer word",
-                expected: 2,
-                actual: 1
-            }
-        );
-    }
-
-    #[test]
-    fn fail_to_create_from_words_with_extra_word() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 64), &[42, 0]).unwrap_err(),
-            Error::CountMismatch {
-                name: "integer word",
-                expected: 1,
-                actual: 2
-            }
-        );
-    }
-
-    #[test]
-    fn fail_to_create_from_words_with_word_for_zero_width_integer() {
-        let context = create_test_context();
-
-        assert_eq!(
-            IntegerAttribute::from_words(IntegerType::new(&context, 0), &[0]).unwrap_err(),
-            Error::CountMismatch {
-                name: "integer word",
-                expected: 0,
-                actual: 1
-            }
         );
     }
 
