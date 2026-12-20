@@ -43,10 +43,24 @@ use mlir_sys::{
 
 macro_rules! dense_elements_constructor {
     ($name:ident, $type:ty, $function:ident) => {
-        dense_elements_constructor!($name, $type, stringify!($type), <$type>::matches, $function);
+        dense_elements_constructor!(
+            #[doc = concat!(" Creates a dense elements attribute from ", stringify!($type), " values.")]
+            $name,
+            $type,
+            stringify!($type),
+            <$type>::matches,
+            $function
+        );
     };
-    ($name:ident, $type:ty, $element:expr, $matches:expr, $function:ident) => {
-        #[doc = concat!(" Creates a dense elements attribute from ", $element, " values.")]
+    (
+        $(#[$attribute:meta])*
+        $name:ident,
+        $type:ty,
+        $element:expr,
+        $matches:expr,
+        $function:ident
+    ) => {
+        $(#[$attribute])*
         pub fn $name(r#type: Type<'c>, values: &[$type]) -> Result<Self, Error> {
             Self::check_values(r#type, $element, values.len(), $matches)?;
 
@@ -155,6 +169,10 @@ impl<'c> DenseElementsAttribute<'c> {
     dense_elements_constructor!(u32_values, u32, mlirDenseElementsAttrUInt32Get);
     dense_elements_constructor!(u64_values, u64, mlirDenseElementsAttrUInt64Get);
     dense_elements_constructor!(
+        /// Creates a dense elements attribute from bf16 values.
+        ///
+        /// The C API takes `uint16_t*`, so values are passed as `&[u16]` bit
+        /// patterns.
         bf16_values,
         u16,
         "bf16",
@@ -162,6 +180,10 @@ impl<'c> DenseElementsAttribute<'c> {
         mlirDenseElementsAttrBFloat16Get
     );
     dense_elements_constructor!(
+        /// Creates a dense elements attribute from f16 values.
+        ///
+        /// The C API takes `uint16_t*`, so values are passed as `&[u16]` bit
+        /// patterns.
         f16_values,
         u16,
         "f16",
