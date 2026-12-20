@@ -871,19 +871,41 @@ mod tests {
     }
 
     #[test]
+    fn operand_use() {
+        let context = create_test_context();
+        context.set_allow_unregistered_dialects(true);
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
+        let operation = OperationBuilder::new("foo", location)
+            .add_operands(&[
+                block.argument(0).unwrap().into(),
+                block.argument(1).unwrap().into(),
+            ])
+            .build()
+            .unwrap();
+        let operand = unsafe { operation.operand_use(1) }.unwrap();
+
+        assert_eq!(operand.value(), block.argument(1).unwrap().into());
+        assert_eq!(operand.operand_number(), 1);
+    }
+
+    #[test]
     fn fail_to_get_operand_use_out_of_bounds() {
         let context = create_test_context();
         context.set_allow_unregistered_dialects(true);
-        let operation = OperationBuilder::new("foo", Location::unknown(&context))
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context)], &[location]).unwrap();
+        let operation = OperationBuilder::new("foo", location)
+            .add_operands(&[block.argument(0).unwrap().into()])
             .build()
             .unwrap();
 
         assert_eq!(
-            unsafe { operation.operand_use(0) }.unwrap_err(),
+            unsafe { operation.operand_use(1) }.unwrap_err(),
             Error::PositionOutOfBounds {
                 name: "operation operand",
                 value: operation.to_string(),
-                index: 0,
+                index: 1,
             }
         );
     }

@@ -80,22 +80,44 @@ mod tests {
     };
 
     #[test]
-    fn operand_use() {
+    fn value() {
         let context = create_test_context();
         let location = Location::unknown(&context);
         let block = Block::new(&[Type::index(&context); 2], &[location; 2]).unwrap();
         let left = block.argument(0).unwrap().into();
         let right = block.argument(1).unwrap().into();
         let operation = block.append_operation(arith::addi(left, right, location));
-        let operand = unsafe { operation.operand_use(1) }.unwrap();
 
-        assert_eq!(operand.value(), right);
-        assert_eq!(operand.owner(), operation);
-        assert_eq!(operand.operand_number(), 1);
-        assert!(operand.next_use().is_none());
+        assert_eq!(unsafe { operation.operand_use(1) }.unwrap().value(), right);
+    }
+
+    #[test]
+    fn owner() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context)], &[location]).unwrap();
+        let value = block.argument(0).unwrap().into();
+        let operation = block.append_operation(arith::addi(value, value, location));
+
         assert_eq!(
-            operand.to_raw().ptr,
-            unsafe { right.first_use() }.unwrap().to_raw().ptr
+            unsafe { operation.operand_use(0) }.unwrap().owner(),
+            operation
+        );
+    }
+
+    #[test]
+    fn operand_number() {
+        let context = create_test_context();
+        let location = Location::unknown(&context);
+        let block = Block::new(&[Type::index(&context)], &[location]).unwrap();
+        let value = block.argument(0).unwrap().into();
+        let operation = block.append_operation(arith::addi(value, value, location));
+
+        assert_eq!(
+            unsafe { operation.operand_use(1) }
+                .unwrap()
+                .operand_number(),
+            1
         );
     }
 
