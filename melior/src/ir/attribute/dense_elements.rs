@@ -24,15 +24,17 @@ use mlir_sys::{
     mlirDenseElementsAttrGetInt64SplatValue, mlirDenseElementsAttrGetInt64Value,
     mlirDenseElementsAttrGetRawData, mlirDenseElementsAttrGetSplatValue,
     mlirDenseElementsAttrGetStringSplatValue, mlirDenseElementsAttrGetStringValue,
-    mlirDenseElementsAttrGetUInt8Value, mlirDenseElementsAttrGetUInt16Value,
-    mlirDenseElementsAttrGetUInt32SplatValue, mlirDenseElementsAttrGetUInt32Value,
-    mlirDenseElementsAttrGetUInt64SplatValue, mlirDenseElementsAttrGetUInt64Value,
-    mlirDenseElementsAttrInt8Get, mlirDenseElementsAttrInt8SplatGet, mlirDenseElementsAttrInt16Get,
+    mlirDenseElementsAttrGetUInt8SplatValue, mlirDenseElementsAttrGetUInt8Value,
+    mlirDenseElementsAttrGetUInt16Value, mlirDenseElementsAttrGetUInt32SplatValue,
+    mlirDenseElementsAttrGetUInt32Value, mlirDenseElementsAttrGetUInt64SplatValue,
+    mlirDenseElementsAttrGetUInt64Value, mlirDenseElementsAttrInt8Get,
+    mlirDenseElementsAttrInt8SplatGet, mlirDenseElementsAttrInt16Get,
     mlirDenseElementsAttrInt32Get, mlirDenseElementsAttrInt32SplatGet,
     mlirDenseElementsAttrInt64Get, mlirDenseElementsAttrInt64SplatGet,
     mlirDenseElementsAttrIsSplat, mlirDenseElementsAttrRawBufferGet,
     mlirDenseElementsAttrReshapeGet, mlirDenseElementsAttrSplatGet, mlirDenseElementsAttrStringGet,
-    mlirDenseElementsAttrUInt8Get, mlirDenseElementsAttrUInt16Get, mlirDenseElementsAttrUInt32Get,
+    mlirDenseElementsAttrUInt8Get, mlirDenseElementsAttrUInt8SplatGet,
+    mlirDenseElementsAttrUInt16Get, mlirDenseElementsAttrUInt32Get,
     mlirDenseElementsAttrUInt32SplatGet, mlirDenseElementsAttrUInt64Get,
     mlirDenseElementsAttrUInt64SplatGet, mlirDenseTypedElementsAttrGetTypeID,
     mlirElementsAttrGetNumElements, mlirShapedTypeGetDimSize, mlirShapedTypeGetElementType,
@@ -232,6 +234,7 @@ impl<'c> DenseElementsAttribute<'c> {
     dense_elements_splat_constructor!(i8_splat, i8, mlirDenseElementsAttrInt8SplatGet);
     dense_elements_splat_constructor!(i32_splat, i32, mlirDenseElementsAttrInt32SplatGet);
     dense_elements_splat_constructor!(i64_splat, i64, mlirDenseElementsAttrInt64SplatGet);
+    dense_elements_splat_constructor!(u8_splat, u8, mlirDenseElementsAttrUInt8SplatGet);
     dense_elements_splat_constructor!(u32_splat, u32, mlirDenseElementsAttrUInt32SplatGet);
     dense_elements_splat_constructor!(u64_splat, u64, mlirDenseElementsAttrUInt64SplatGet);
     dense_elements_splat_constructor!(f32_splat, f32, mlirDenseElementsAttrFloatSplatGet);
@@ -401,6 +404,7 @@ impl<'c> DenseElementsAttribute<'c> {
         i64,
         mlirDenseElementsAttrGetInt64SplatValue
     );
+    dense_elements_splat_accessor!(u8_splat_value, u8, mlirDenseElementsAttrGetUInt8SplatValue);
     dense_elements_splat_accessor!(
         u32_splat_value,
         u32,
@@ -983,6 +987,29 @@ mod tests {
     }
 
     #[test]
+    fn splat_u8() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::u8_splat(Type::parse(&context, "tensor<4xui8>").unwrap(), 200)
+                .unwrap();
+
+        assert!(attribute.is_splat());
+        assert_eq!(attribute.u8_splat_value(), Ok(200));
+        assert_eq!(attribute.to_string(), "dense<200> : tensor<4xui8>");
+    }
+
+    #[test]
+    fn splat_u8_of_signless_integers() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::u8_splat(Type::parse(&context, "tensor<4xi8>").unwrap(), 255)
+                .unwrap();
+
+        assert_eq!(attribute.u8_splat_value(), Ok(255));
+        assert_eq!(attribute.to_string(), "dense<-1> : tensor<4xi8>");
+    }
+
+    #[test]
     fn splat_attribute() {
         let context = create_test_context();
         let integer_type = IntegerType::new(&context, 32);
@@ -1407,6 +1434,22 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_create_u8_splat_with_wrong_element_type() {
+        let context = create_test_context();
+
+        for r#type in ["tensor<4xsi8>", "tensor<4xi16>"] {
+            assert_eq!(
+                DenseElementsAttribute::u8_splat(Type::parse(&context, r#type).unwrap(), 1)
+                    .unwrap_err(),
+                Error::ElementExpected {
+                    r#type: "u8",
+                    value: r#type.into()
+                }
+            );
+        }
+    }
+
+    #[test]
     fn fail_to_create_from_raw_buffer_with_wrong_size() {
         let context = create_test_context();
 
@@ -1566,6 +1609,40 @@ mod tests {
             attribute.f32_splat_value(),
             Err(Error::ElementExpected {
                 r#type: "f32",
+                value: attribute.to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_get_u8_splat_value_of_non_splat() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::u8_values(
+            Type::parse(&context, "tensor<2xui8>").unwrap(),
+            &[1, 2],
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.u8_splat_value(),
+            Err(Error::AttributeExpected(
+                "splat dense elements",
+                attribute.to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn fail_to_get_u8_splat_value_of_signed_integers() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i8_splat(Type::parse(&context, "tensor<2xsi8>").unwrap(), -1)
+                .unwrap();
+
+        assert_eq!(
+            attribute.u8_splat_value(),
+            Err(Error::ElementExpected {
+                r#type: "u8",
                 value: attribute.to_string()
             })
         );
