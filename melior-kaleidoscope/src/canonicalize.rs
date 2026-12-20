@@ -89,7 +89,10 @@ fn eliminate_common_subexpressions<'c>(rewriter: &RewriterBase<'c, '_>, block: B
         // Identifiers, attributes and types are unique within a context.
         let key = (
             operation.name().to_raw().ptr as usize,
-            operation.operands().map(value_id).collect::<Vec<_>>(),
+            operation
+                .operands()
+                .map(|value| value.to_raw().ptr as usize)
+                .collect::<Vec<_>>(),
             operation
                 .attributes()
                 .map(|(name, attribute)| {
@@ -274,41 +277,17 @@ fn fold_struct_access<'c>(
 // TODO Rely on dead code elimination of the greedy rewrite driver once Toy
 // operations can have traits.
 fn remove_dead_operations<'c>(rewriter: &RewriterBase<'c, '_>, block: BlockRef<'c, '_>) {
-    let operations = block.into_iter().collect::<Vec<_>>();
-    let mut use_counts = HashMap::<usize, usize>::new();
-
-    for operation in &operations {
-        for operand in operation.operands() {
-            *use_counts.entry(value_id(operand)).or_default() += 1;
-        }
-    }
-
     // Uses of a value always follow its definition in a block.
-    for operation in operations.into_iter().rev() {
-        if !is_pure(operation)
-            || operation
-                .results()
-                .any(|result| use_counts.contains_key(&value_id(result.into())))
+    for operation in block.into_iter().collect::<Vec<_>>().into_iter().rev() {
+        if is_pure(operation)
+            && operation.results().all(|result| {
+                // SAFETY: No use outlives the check.
+                unsafe { result.first_use() }.is_none()
+            })
         {
-            continue;
+            rewriter.erase_op(operation);
         }
-
-        for operand in operation.operands() {
-            if let Some(count) = use_counts.get_mut(&value_id(operand)) {
-                *count -= 1;
-
-                if *count == 0 {
-                    use_counts.remove(&value_id(operand));
-                }
-            }
-        }
-
-        rewriter.erase_op(operation);
     }
-}
-
-fn value_id(value: Value) -> usize {
-    value.to_raw().ptr as usize
 }
 
 #[cfg(test)]
@@ -408,5 +387,30 @@ mod tests {
     #[test]
     fn keep_used_operations() {
         insta::assert_snapshot!(canonicalize_source(include_str!("../examples/codegen.toy")));
+    }
+
+    #[test]
+    fn keep_operation_used_in_nested_region() {
+        let context = create_context();
+        let mut module = Module::parse(
+            &context,
+            indoc!(
+                r#"
+                "toy.func"() ({
+                  %0 = "toy.constant"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>
+                  "foo.bar"() ({
+                    "toy.print"(%0) : (tensor<f64>) -> ()
+                  }) : () -> ()
+                  "toy.return"() : () -> ()
+                }) {function_type = () -> (), sym_name = "main"} : () -> ()
+                "#
+            ),
+        )
+        .unwrap();
+
+        canonicalize(&context, &mut module).unwrap();
+
+        assert!(module.as_operation().verify());
+        assert!(module.as_operation().to_string().contains("toy.constant"));
     }
 }
