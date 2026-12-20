@@ -187,6 +187,19 @@ mod tests {
     }
 
     #[test]
+    fn from_words_with_bits_above_bit_width() {
+        let context = create_test_context();
+        let attribute =
+            IntegerAttribute::from_words(IntegerType::new(&context, 65), &[u64::MAX, u64::MAX]);
+
+        assert_eq!(
+            Attribute::from(attribute),
+            Attribute::parse(&context, "-1 : i65").unwrap()
+        );
+        assert_eq!(attribute.words(), [u64::MAX, 1]);
+    }
+
+    #[test]
     fn from_words_with_unsigned_128_bit_integer() {
         let context = create_test_context();
         let words = [u64::MAX, u64::MAX];
