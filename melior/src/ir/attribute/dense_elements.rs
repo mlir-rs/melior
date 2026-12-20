@@ -1462,6 +1462,31 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_get_element_of_rank_0_values() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i32_values(Type::parse(&context, "tensor<i32>").unwrap(), &[5])
+                .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1]),
+            Err(Error::PositionOutOfBounds {
+                name: "dense element index",
+                value: attribute.to_string(),
+                index: 0,
+            })
+        );
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::CountMismatch {
+                name: "dense element index",
+                expected: 0,
+                actual: 2,
+            })
+        );
+    }
+
+    #[test]
     fn fail_to_get_element_of_wrong_width() {
         let context = create_test_context();
         let attribute = DenseElementsAttribute::i8_values(

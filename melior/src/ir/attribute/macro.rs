@@ -97,7 +97,7 @@ macro_rules! elements_attribute_functions {
             } else {
                 let shape = DenseElementsAttribute::static_shape(self.r#type())?;
 
-                Err(if index.len() == shape.len() {
+                Err(if index.len() == shape.len().max(1) {
                     Error::PositionOutOfBounds {
                         name: $string,
                         value: self.to_string(),

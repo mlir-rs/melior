@@ -914,6 +914,32 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_get_element_of_rank_0_type() {
+        let context = create_test_context();
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, "sparse<[[]], [5]> : tensor<i32>").unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1]),
+            Err(Error::PositionOutOfBounds {
+                name: "sparse element index",
+                value: attribute.to_string(),
+                index: 0,
+            })
+        );
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::CountMismatch {
+                name: "sparse element index",
+                expected: 0,
+                actual: 2,
+            })
+        );
+    }
+
+    #[test]
     fn fail_to_get_element_with_overflowing_element_count() {
         let context = create_test_context();
         let r#type = "tensor<8589934592x4294967296xi32>";
