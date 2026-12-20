@@ -307,6 +307,8 @@ impl<'c> DenseElementsAttribute<'c> {
     // Element accessors
     // -------------------------------------------------------------------------
 
+    elements_attribute_functions!("dense element index");
+
     dense_element_accessor!(
         bool_element,
         bool,
@@ -1157,6 +1159,120 @@ mod tests {
     }
 
     #[test]
+    fn element() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i32_values(i32_tensor_type(&context, 3), &[1, 2, 3]).unwrap();
+
+        assert_eq!(attribute.element(&[0]).unwrap().to_string(), "1 : i32");
+        assert_eq!(attribute.element(&[2]).unwrap().to_string(), "3 : i32");
+    }
+
+    #[test]
+    fn element_of_floats() {
+        let context = create_test_context();
+
+        assert_eq!(
+            DenseElementsAttribute::f64_values(f64_tensor_type(&context, 2), &[1.5, 2.5])
+                .unwrap()
+                .element(&[1])
+                .unwrap()
+                .to_string(),
+            "2.500000e+00 : f64"
+        );
+    }
+
+    #[test]
+    fn element_of_strings() {
+        let context = create_test_context();
+        context.set_allow_unregistered_dialects(true);
+
+        assert_eq!(
+            DenseElementsAttribute::string_values(
+                Type::parse(&context, "tensor<2x!foo.string>").unwrap(),
+                &[StringRef::new("foo"), StringRef::new("bar")],
+            )
+            .unwrap()
+            .element(&[1])
+            .unwrap()
+            .to_string(),
+            r#""bar" : !foo.string"#
+        );
+    }
+
+    #[test]
+    fn element_of_splat() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i32_splat(i32_tensor_type(&context, 4), 42).unwrap();
+
+        assert_eq!(attribute.element(&[0]).unwrap().to_string(), "42 : i32");
+        assert_eq!(attribute.element(&[3]).unwrap().to_string(), "42 : i32");
+    }
+
+    #[test]
+    fn element_of_multi_dimensional_values() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<2x3xi32>").unwrap(),
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+
+        assert_eq!(attribute.element(&[0, 2]).unwrap().to_string(), "3 : i32");
+        assert_eq!(attribute.element(&[1, 0]).unwrap().to_string(), "4 : i32");
+    }
+
+    #[test]
+    fn element_of_rank_0_values() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i32_values(Type::parse(&context, "tensor<i32>").unwrap(), &[5])
+                .unwrap();
+
+        assert_eq!(attribute.element(&[]).unwrap().to_string(), "5 : i32");
+        assert_eq!(attribute.element(&[0]).unwrap().to_string(), "5 : i32");
+    }
+
+    #[test]
+    fn element_of_dialect_elements() {
+        let context = create_test_context();
+
+        assert_eq!(
+            mxint8_elements(&context).element(&[2]).unwrap().to_string(),
+            "3 : i8"
+        );
+    }
+
+    #[test]
+    fn is_valid_index() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<2x3xi32>").unwrap(),
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+
+        assert!(attribute.is_valid_index(&[0, 0]));
+        assert!(attribute.is_valid_index(&[1, 2]));
+    }
+
+    #[test]
+    fn is_not_valid_index() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<2x3xi32>").unwrap(),
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+
+        assert!(!attribute.is_valid_index(&[2, 0]));
+        assert!(!attribute.is_valid_index(&[0, 3]));
+        assert!(!attribute.is_valid_index(&[0]));
+        assert!(!attribute.is_valid_index(&[0, 0, 0]));
+    }
+
+    #[test]
     fn out_of_bounds_error() {
         let context = create_test_context();
         let attr =
@@ -1495,6 +1611,92 @@ mod tests {
                 &[0]
             )
             .is_none()
+        );
+    }
+
+    #[test]
+    fn fail_to_get_element_with_out_of_bounds_index() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<2x3xi32>").unwrap(),
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+
+        for (index, position) in [([2, 0], 0), ([0, 3], 1), ([u64::MAX, 0], 0)] {
+            assert_eq!(
+                attribute.element(&index),
+                Err(Error::PositionOutOfBounds {
+                    name: "dense element index",
+                    value: attribute.to_string(),
+                    index: position,
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_get_element_with_index_of_wrong_rank() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<2x3xi32>").unwrap(),
+            &[1, 2, 3, 4, 5, 6],
+        )
+        .unwrap();
+
+        for index in [&[][..], &[0], &[0, 0, 0]] {
+            assert_eq!(
+                attribute.element(index),
+                Err(Error::CountMismatch {
+                    name: "dense element index",
+                    expected: 2,
+                    actual: index.len(),
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn fail_to_get_element_of_rank_0_values() {
+        let context = create_test_context();
+        let attribute =
+            DenseElementsAttribute::i32_values(Type::parse(&context, "tensor<i32>").unwrap(), &[5])
+                .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1]),
+            Err(Error::PositionOutOfBounds {
+                name: "dense element index",
+                value: attribute.to_string(),
+                index: 0,
+            })
+        );
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::CountMismatch {
+                name: "dense element index",
+                expected: 0,
+                actual: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_get_element_with_zero_size_dimension() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<0x3xi32>").unwrap(),
+            &[],
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::PositionOutOfBounds {
+                name: "dense element index",
+                value: attribute.to_string(),
+                index: 0,
+            })
         );
     }
 
