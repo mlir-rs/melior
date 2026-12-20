@@ -68,7 +68,9 @@ pub trait ValueLike<'c> {
     /// every replaced use. It must outlive those uses and all references
     /// derived from them.
     unsafe fn replace_all_uses_with(&self, replacement: Value<'c, '_>) {
-        unsafe { self.replace_all_uses_except(replacement, &[]) }
+        if unsafe { !mlirValueEqual(self.to_raw(), replacement.to_raw()) } {
+            unsafe { mlirValueReplaceAllUsesOfWith(self.to_raw(), replacement.to_raw()) }
+        }
     }
 
     /// Replaces all uses of the value except those in the given operations.
@@ -83,25 +85,13 @@ pub trait ValueLike<'c> {
         replacement: Value<'c, '_>,
         exceptions: &[OperationRef<'c, '_>],
     ) {
-        let value = self.to_raw();
-
-        // MLIR cannot replace a value with itself.
-        if unsafe { mlirValueEqual(value, replacement.to_raw()) } {
-            return;
-        }
-
         unsafe {
-            if exceptions.is_empty() {
-                mlirValueReplaceAllUsesOfWith(value, replacement.to_raw())
-            } else {
-                // MLIR only reads the exceptions despite the mutable pointer.
-                mlirValueReplaceAllUsesExcept(
-                    value,
-                    replacement.to_raw(),
-                    exceptions.len() as isize,
-                    exceptions.as_ptr().cast_mut().cast(),
-                )
-            }
+            mlirValueReplaceAllUsesExcept(
+                self.to_raw(),
+                replacement.to_raw(),
+                exceptions.len() as isize,
+                exceptions.as_ptr().cast_mut().cast(),
+            )
         }
     }
 

@@ -3,7 +3,7 @@ use crate::ir::Value;
 use core::marker::PhantomData;
 use mlir_sys::{
     MlirOpOperand, mlirOpOperandGetNextUse, mlirOpOperandGetOperandNumber, mlirOpOperandGetOwner,
-    mlirOpOperandGetValue, mlirOpOperandIsNull,
+    mlirOpOperandGetValue,
 };
 
 /// An operation operand representing a single use of a value.
@@ -57,7 +57,7 @@ impl<'c, 'a> OperationOperand<'c, 'a> {
     ///
     /// A non-null operand must meet the requirements of [`Self::from_raw`].
     pub unsafe fn from_option_raw(raw: MlirOpOperand) -> Option<Self> {
-        if unsafe { mlirOpOperandIsNull(raw) } {
+        if raw.ptr.is_null() {
             None
         } else {
             Some(unsafe { Self::from_raw(raw) })
