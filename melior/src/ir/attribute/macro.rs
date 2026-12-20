@@ -81,7 +81,7 @@ macro_rules! dense_array_attribute {
 }
 
 macro_rules! elements_attribute_functions {
-    ($name:expr) => {
+    ($string:expr) => {
         /// Returns an element at the given multi-dimensional index.
         pub fn element(&self, index: &[u64]) -> Result<Attribute<'c>, Error> {
             DenseElementsAttribute::element_count(self.r#type())?;
@@ -99,7 +99,7 @@ macro_rules! elements_attribute_functions {
 
                 Err(if index.len() == shape.len() {
                     Error::PositionOutOfBounds {
-                        name: $name,
+                        name: $string,
                         value: self.to_string(),
                         index: shape
                             .into_iter()
@@ -109,7 +109,7 @@ macro_rules! elements_attribute_functions {
                     }
                 } else {
                     Error::CountMismatch {
-                        name: $name,
+                        name: $string,
                         expected: shape.len(),
                         actual: index.len(),
                     }
