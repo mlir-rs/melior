@@ -24,8 +24,9 @@ impl<'c> IntegerAttribute<'c> {
 
     /// Creates an integer attribute from words.
     ///
-    /// Words are least significant first, and their number must be the bit
-    /// width of the type divided by 64 and rounded up.
+    /// Words hold a value in two's complement, least significant first, and its
+    /// sign comes from the type. Their number must be the bit width of the type
+    /// divided by 64 and rounded up.
     pub fn from_words(r#type: IntegerType<'c>, words: &[u64]) -> Result<Self, Error> {
         let count = r#type.width().div_ceil(64) as usize;
 
@@ -66,7 +67,7 @@ impl<'c> IntegerAttribute<'c> {
         unsafe { mlirIntegerAttrGetValueBitWidth(self.to_raw()) }
     }
 
-    /// Returns words of a value, least significant first.
+    /// Returns words of a value in two's complement, least significant first.
     pub fn words(&self) -> Vec<u64> {
         let mut words = vec![0; unsafe { mlirIntegerAttrGetValueNumWords(self.to_raw()) } as usize];
 
