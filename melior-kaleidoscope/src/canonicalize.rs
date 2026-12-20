@@ -281,8 +281,7 @@ fn remove_dead_operations<'c>(rewriter: &RewriterBase<'c, '_>, block: BlockRef<'
     for operation in block.into_iter().collect::<Vec<_>>().into_iter().rev() {
         if is_pure(operation)
             && operation.results().all(|result| {
-                // SAFETY: The first use is dropped before any operation is
-                // erased.
+                // SAFETY: The first use is dropped before the IR changes.
                 unsafe { result.first_use() }.is_none()
             })
         {
