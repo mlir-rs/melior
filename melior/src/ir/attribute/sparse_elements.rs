@@ -844,6 +844,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(attribute.element(&[]).unwrap().to_string(), "5 : i32");
+        assert_eq!(attribute.element(&[0]).unwrap().to_string(), "5 : i32");
     }
 
     #[test]
