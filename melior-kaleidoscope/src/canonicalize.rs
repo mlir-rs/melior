@@ -389,53 +389,43 @@ mod tests {
         insta::assert_snapshot!(canonicalize_source(include_str!("../examples/codegen.toy")));
     }
 
-    #[test]
-    fn keep_operation_used_in_nested_region() {
+    fn canonicalize_module(source: &str) -> String {
         let context = create_context();
-        let mut module = Module::parse(
-            &context,
-            indoc!(
-                r#"
-                "toy.func"() ({
-                  %0 = "toy.constant"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>
-                  "foo.bar"() ({
-                    "toy.print"(%0) : (tensor<f64>) -> ()
-                  }) : () -> ()
-                  "toy.return"() : () -> ()
-                }) {sym_name = "main", function_type = () -> ()} : () -> ()
-                "#
-            ),
-        )
-        .unwrap();
+        let mut module = Module::parse(&context, source).unwrap();
 
         canonicalize(&context, &mut module).unwrap();
-
         assert!(module.as_operation().verify());
-        insta::assert_snapshot!(module.as_operation().to_string());
+
+        module.as_operation().to_string()
+    }
+
+    #[test]
+    fn keep_operation_used_in_nested_region() {
+        insta::assert_snapshot!(canonicalize_module(indoc!(
+            r#"
+            "toy.func"() ({
+              %0 = "toy.constant"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>
+              "foo.bar"() ({
+                "toy.print"(%0) : (tensor<f64>) -> ()
+              }) : () -> ()
+              "toy.return"() : () -> ()
+            }) {sym_name = "main", function_type = () -> ()} : () -> ()
+            "#
+        )));
     }
 
     #[test]
     fn keep_operation_used_in_later_block() {
-        let context = create_context();
-        let mut module = Module::parse(
-            &context,
-            indoc!(
-                r#"
-                "toy.func"() ({
-                  %0 = "toy.constant"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>
-                  "foo.br"()[^bb1] : () -> ()
-                ^bb1:
-                  "toy.print"(%0) : (tensor<f64>) -> ()
-                  "toy.return"() : () -> ()
-                }) {sym_name = "main", function_type = () -> ()} : () -> ()
-                "#
-            ),
-        )
-        .unwrap();
-
-        canonicalize(&context, &mut module).unwrap();
-
-        assert!(module.as_operation().verify());
-        insta::assert_snapshot!(module.as_operation().to_string());
+        insta::assert_snapshot!(canonicalize_module(indoc!(
+            r#"
+            "toy.func"() ({
+              %0 = "toy.constant"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>
+              "foo.br"()[^bb1] : () -> ()
+            ^bb1:
+              "toy.print"(%0) : (tensor<f64>) -> ()
+              "toy.return"() : () -> ()
+            }) {sym_name = "main", function_type = () -> ()} : () -> ()
+            "#
+        )));
     }
 }

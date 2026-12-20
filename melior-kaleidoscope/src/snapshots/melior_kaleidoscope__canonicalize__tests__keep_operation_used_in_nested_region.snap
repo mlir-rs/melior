@@ -1,6 +1,6 @@
 ---
 source: melior-kaleidoscope/src/canonicalize.rs
-expression: module.as_operation().to_string()
+expression: "canonicalize_module(indoc!(r#\"\n            \"toy.func\"() ({\n              %0 = \"toy.constant\"() {value = dense<1.0> : tensor<f64>} : () -> tensor<f64>\n              \"foo.bar\"() ({\n                \"toy.print\"(%0) : (tensor<f64>) -> ()\n              }) : () -> ()\n              \"toy.return\"() : () -> ()\n            }) {sym_name = \"main\", function_type = () -> ()} : () -> ()\n            \"#))"
 ---
 module {
   "toy.func"() ({
