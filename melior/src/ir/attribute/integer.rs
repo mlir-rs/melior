@@ -268,6 +268,30 @@ mod tests {
     }
 
     #[test]
+    fn bit_width_of_bool() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "true").unwrap())
+                .unwrap()
+                .bit_width(),
+            1
+        );
+    }
+
+    #[test]
+    fn bit_width_of_index() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "-2 : index").unwrap())
+                .unwrap()
+                .bit_width(),
+            64
+        );
+    }
+
+    #[test]
     fn bit_width_of_wide_integer() {
         let context = create_test_context();
 
@@ -298,6 +322,30 @@ mod tests {
         assert_eq!(
             IntegerAttribute::new(IntegerType::new(&context, 64).into(), 42).words(),
             [42]
+        );
+    }
+
+    #[test]
+    fn words_of_bool() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "true").unwrap())
+                .unwrap()
+                .words(),
+            [1]
+        );
+    }
+
+    #[test]
+    fn words_of_index() {
+        let context = create_test_context();
+
+        assert_eq!(
+            IntegerAttribute::try_from(Attribute::parse(&context, "-2 : index").unwrap())
+                .unwrap()
+                .words(),
+            [u64::MAX - 1]
         );
     }
 
