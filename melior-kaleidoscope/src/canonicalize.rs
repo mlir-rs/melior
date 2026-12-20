@@ -91,7 +91,7 @@ fn eliminate_common_subexpressions<'c>(rewriter: &RewriterBase<'c, '_>, block: B
             operation.name().to_raw().ptr as usize,
             operation
                 .operands()
-                .map(|value| value.to_raw().ptr as usize)
+                .map(|operand| operand.to_raw().ptr as usize)
                 .collect::<Vec<_>>(),
             operation
                 .attributes()
@@ -281,7 +281,8 @@ fn remove_dead_operations<'c>(rewriter: &RewriterBase<'c, '_>, block: BlockRef<'
     for operation in block.into_iter().collect::<Vec<_>>().into_iter().rev() {
         if is_pure(operation)
             && operation.results().all(|result| {
-                // SAFETY: No use outlives the check.
+                // SAFETY: The first use is dropped before any operation is
+                // erased.
                 unsafe { result.first_use() }.is_none()
             })
         {
@@ -402,7 +403,7 @@ mod tests {
                     "toy.print"(%0) : (tensor<f64>) -> ()
                   }) : () -> ()
                   "toy.return"() : () -> ()
-                }) {function_type = () -> (), sym_name = "main"} : () -> ()
+                }) {sym_name = "main", function_type = () -> ()} : () -> ()
                 "#
             ),
         )
@@ -411,6 +412,6 @@ mod tests {
         canonicalize(&context, &mut module).unwrap();
 
         assert!(module.as_operation().verify());
-        assert!(module.as_operation().to_string().contains("toy.constant"));
+        insta::assert_snapshot!(module.as_operation().to_string());
     }
 }
