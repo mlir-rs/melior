@@ -912,6 +912,23 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_get_element_with_overflowing_element_count() {
+        let context = create_test_context();
+        let r#type = "tensor<8589934592x4294967296xi32>";
+        let attribute = SparseElementsAttribute::try_from(
+            Attribute::parse(&context, &format!("sparse<[[0, 0]], [1]> : {type}")).unwrap(),
+        )
+        .unwrap();
+
+        for index in [[0, 0], [1 << 32, 0]] {
+            assert_eq!(
+                attribute.element(&index),
+                Err(Error::TypeExpected("countable", r#type.into()))
+            );
+        }
+    }
+
+    #[test]
     fn static_type_id() {
         let context = create_test_context();
 
