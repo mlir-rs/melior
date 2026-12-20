@@ -814,6 +814,29 @@ mod tests {
     }
 
     #[test]
+    fn element_of_complex_values() {
+        let context = create_test_context();
+        let attribute = create_sparse_elements(
+            &context,
+            // spell-checker: disable-next-line
+            "tensor<4xcomplex<f32>>",
+            "dense<[[0], [1]]> : tensor<2x1xi64>",
+            // spell-checker: disable-next-line
+            "dense<[(1.0, 2.0), (3.0, 4.0)]> : tensor<2xcomplex<f32>>",
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[1]).unwrap().to_string(),
+            "[3.000000e+00 : f32, 4.000000e+00 : f32]"
+        );
+        assert_eq!(
+            attribute.element(&[2]).unwrap().to_string(),
+            "[0.000000e+00 : f32, 0.000000e+00 : f32]"
+        );
+    }
+
+    #[test]
     fn element_of_rank_2_type() {
         let context = create_test_context();
         let attribute = SparseElementsAttribute::try_from(
@@ -935,6 +958,27 @@ mod tests {
                 name: "sparse element index",
                 expected: 0,
                 actual: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn fail_to_get_element_with_zero_size_dimension() {
+        let context = create_test_context();
+        let attribute = create_sparse_elements(
+            &context,
+            "tensor<0x4xi32>",
+            "dense<> : tensor<0x2xi64>",
+            "dense<> : tensor<0xi32>",
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::PositionOutOfBounds {
+                name: "sparse element index",
+                value: attribute.to_string(),
+                index: 0,
             })
         );
     }

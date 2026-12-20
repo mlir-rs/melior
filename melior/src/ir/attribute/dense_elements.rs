@@ -1487,6 +1487,25 @@ mod tests {
     }
 
     #[test]
+    fn fail_to_get_element_with_zero_size_dimension() {
+        let context = create_test_context();
+        let attribute = DenseElementsAttribute::i32_values(
+            Type::parse(&context, "tensor<0x3xi32>").unwrap(),
+            &[],
+        )
+        .unwrap();
+
+        assert_eq!(
+            attribute.element(&[0, 0]),
+            Err(Error::PositionOutOfBounds {
+                name: "dense element index",
+                value: attribute.to_string(),
+                index: 0,
+            })
+        );
+    }
+
+    #[test]
     fn fail_to_get_element_of_wrong_width() {
         let context = create_test_context();
         let attribute = DenseElementsAttribute::i8_values(
