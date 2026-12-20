@@ -1,0 +1,13 @@
+---
+source: melior-kaleidoscope/src/canonicalize.rs
+expression: module.as_operation().to_string()
+---
+module {
+  "toy.func"() ({
+    %0 = "toy.constant"() {value = dense<1.000000e+00> : tensor<f64>} : () -> tensor<f64>
+    "foo.br"()[^bb1] : () -> ()
+  ^bb1:  // pred: ^bb0
+    "toy.print"(%0) : (tensor<f64>) -> ()
+    "toy.return"() : () -> ()
+  }) {function_type = () -> (), sym_name = "main"} : () -> ()
+}
