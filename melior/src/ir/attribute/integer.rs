@@ -17,6 +17,7 @@ pub struct IntegerAttribute<'c> {
 
 impl<'c> IntegerAttribute<'c> {
     /// Creates an integer attribute.
+    // TODO Check that the type is an integer or index type.
     pub fn new(r#type: Type<'c>, integer: i64) -> Self {
         unsafe { Self::from_raw(mlirIntegerAttrGet(r#type.to_raw(), integer)) }
     }
