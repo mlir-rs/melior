@@ -814,7 +814,7 @@ mod tests {
     }
 
     #[test]
-    fn element_of_multi_dimensional_values() {
+    fn element_of_rank_2_type() {
         let context = create_test_context();
         let attribute = SparseElementsAttribute::try_from(
             Attribute::parse(
