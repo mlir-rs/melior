@@ -125,6 +125,16 @@ mod tests {
     }
 
     #[test]
+    fn first_use_none() {
+        let context = create_test_context();
+        let block = Block::new(&[Type::index(&context)], &[Location::unknown(&context)]).unwrap();
+        let argument = block.argument(0).unwrap();
+
+        assert!(unsafe { argument.first_use() }.is_none());
+        assert_eq!(unsafe { argument.uses() }.count(), 0);
+    }
+
+    #[test]
     fn uses() {
         let context = create_test_context();
         let location = Location::unknown(&context);
@@ -142,16 +152,6 @@ mod tests {
         assert!(uses.contains(&(first, 0)));
         assert!(uses.contains(&(first, 1)));
         assert!(uses.contains(&(second, 1)));
-    }
-
-    #[test]
-    fn first_use_none() {
-        let context = create_test_context();
-        let block = Block::new(&[Type::index(&context)], &[Location::unknown(&context)]).unwrap();
-        let argument = block.argument(0).unwrap();
-
-        assert!(unsafe { argument.first_use() }.is_none());
-        assert_eq!(unsafe { argument.uses() }.count(), 0);
     }
 
     #[test]
