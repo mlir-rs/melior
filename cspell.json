@@ -78,7 +78,11 @@
     "trunci",
     "uninlined",
     "unranked",
+    "vcix",
+    "wasmssa",
     "worklist",
+    "xegpu",
+    "xevm",
     "xindex",
     "xori"
   ]

@@ -1,11 +1,12 @@
 use crate::{
     ContextRef,
+    dialect::Dialect,
     ir::{Type, r#type::TypeId},
 };
 use melior_macro::attribute_check_functions;
 use mlir_sys::{
-    MlirAttribute, mlirAttributeDump, mlirAttributeGetContext, mlirAttributeGetType,
-    mlirAttributeGetTypeID,
+    MlirAttribute, mlirAttributeDump, mlirAttributeGetContext, mlirAttributeGetDialect,
+    mlirAttributeGetType, mlirAttributeGetTypeID,
 };
 
 /// A trait for attribute-like types.
@@ -26,6 +27,11 @@ pub trait AttributeLike<'c> {
     /// Returns a type ID.
     fn type_id(&self) -> TypeId<'c> {
         unsafe { TypeId::from_raw(mlirAttributeGetTypeID(self.to_raw())) }
+    }
+
+    /// Returns a dialect.
+    fn dialect(&self) -> Dialect<'c> {
+        unsafe { Dialect::from_raw(mlirAttributeGetDialect(self.to_raw())) }
     }
 
     /// Dumps a attribute.
@@ -54,6 +60,7 @@ pub trait AttributeLike<'c> {
         mlirAttributeIsAFloat,
         mlirAttributeIsAInteger,
         mlirAttributeIsAIntegerSet,
+        mlirAttributeIsALocation,
         mlirAttributeIsAOpaque,
         mlirAttributeIsASparseElements,
         mlirAttributeIsASparseTensorEncodingAttr,

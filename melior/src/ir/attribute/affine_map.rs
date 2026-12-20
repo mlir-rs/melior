@@ -1,11 +1,23 @@
 use super::{Attribute, AttributeLike};
-use crate::Error;
-use mlir_sys::MlirAttribute;
+use crate::{Error, ir::AffineMap};
+use mlir_sys::{MlirAttribute, mlirAffineMapAttrGet, mlirAffineMapAttrGetValue};
 
 /// An affine map attribute.
 #[derive(Clone, Copy, Hash)]
 pub struct AffineMapAttribute<'c> {
     attribute: Attribute<'c>,
+}
+
+impl<'c> AffineMapAttribute<'c> {
+    /// Creates an affine map attribute.
+    pub fn new(map: AffineMap<'c>) -> Self {
+        unsafe { Self::from_raw(mlirAffineMapAttrGet(map.to_raw())) }
+    }
+
+    /// Returns an affine map value.
+    pub fn value(&self) -> AffineMap<'c> {
+        unsafe { AffineMap::from_raw(mlirAffineMapAttrGetValue(self.to_raw())) }
+    }
 }
 
 attribute_traits!(AffineMapAttribute, is_affine_map, "affine map");
@@ -21,6 +33,27 @@ class_functions!(
 mod tests {
     use super::*;
     use crate::test::create_test_context;
+    use pretty_assertions::{assert_eq, assert_ne};
+
+    #[test]
+    fn new() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::from(AffineMapAttribute::new(AffineMap::multi_dim_identity(
+                &context, 1
+            ))),
+            Attribute::parse(&context, "affine_map<(d0) -> (d0)>").unwrap()
+        );
+    }
+
+    #[test]
+    fn value() {
+        let context = create_test_context();
+        let map = AffineMap::multi_dim_identity(&context, 2);
+
+        assert_eq!(AffineMapAttribute::new(map).value(), map);
+    }
 
     #[test]
     fn name() {

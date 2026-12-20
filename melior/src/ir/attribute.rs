@@ -240,6 +240,30 @@ mod tests {
     }
 
     #[test]
+    fn dialect() {
+        let context = Context::new();
+
+        assert_eq!(
+            Attribute::unit(&context).dialect().namespace().unwrap(),
+            "builtin"
+        );
+    }
+
+    #[test]
+    fn dialect_of_llvm_attribute() {
+        let context = create_test_context();
+
+        assert_eq!(
+            Attribute::parse(&context, "#llvm.linkage<internal>")
+                .unwrap()
+                .dialect()
+                .namespace()
+                .unwrap(),
+            "llvm"
+        );
+    }
+
+    #[test]
     fn is_array() {
         let context = create_test_context();
         assert!(Attribute::parse(&context, "[]").unwrap().is_array());
@@ -308,6 +332,18 @@ mod tests {
                 .unwrap()
                 .is_integer_set()
         );
+    }
+
+    #[test]
+    fn is_location() {
+        let context = create_test_context();
+
+        assert!(
+            Attribute::parse(&context, "loc(unknown)")
+                .unwrap()
+                .is_location()
+        );
+        assert!(!Attribute::parse(&context, "unit").unwrap().is_location());
     }
 
     // TODO Fix this.
